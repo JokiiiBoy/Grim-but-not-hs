@@ -1,7 +1,29 @@
 <div align="center">
- <h1>Grim but not hs</h1>
+ <h1>GrimBNHS</h1>
+ <p><b>Grim, but not hs.</b></p>
  <p>A fork of <a href="https://github.com/GrimAnticheat/Grim">GrimAC</a> by <a href="https://github.com/JokiiiBoy">JokiiiBoy</a> that closes bypasses the original still has.</p>
 </div>
+
+## Who made this
+
+I'm a cheat developer. I also fix anticheats now, because somebody had to.
+
+Most anticheats are written by people guessing what a cheat does. I didn't have to guess. I turned mine on, walked
+straight through Grim, and then closed the door behind me.
+
+**Dear Grim devs:** it's a great movement simulation, honestly. You can predict where a player will be to the
+millionth of a block. You just forgot to check whether there was *a wall* between them and the person they were hitting.
+
+| | Grim | GrimBNHS |
+|---|---|---|
+| Hitting people through a solid wall | "looks fine to me" | blocked |
+| Killaura, standing still | "what a focused player" | flagged, then blocked |
+| Bridging 18 blocks with Scaffold | "nice bridge!" | 0 blocks |
+| Perfect horse jump, every time | "talented horse" | set back |
+| NoSlow | flags it, then lets you keep the distance | actually stops it |
+| Tested against a real cheat | you tell me | by the person with the cheat |
+
+Pull requests are open. The cheat client stays with me. Good luck.
 
 ## What this fork changes
 
@@ -35,8 +57,27 @@ Turns that went within 0.2 degrees of the center, against a strafing player:
 | Killaura | 70 of 75 | 19 |
 | Scripted player following the center closely | 27 of 144 | 9 |
 
-It takes 14 of the last 20 turns to flag. It only alerts, it doesn't block hits or kick. The legit side of this was
-measured with scripted players, so check the alerts on your server before you add a punishment for it.
+It takes 14 of the last 20 turns to flag. When nobody moves there are no turns, so it also flags 10 hits in a row at the
+exact center, or 7 with the same number of ticks between them. The legit side of this was measured with scripted
+players, so check the alerts on your server before you add a punishment for it.
+
+### Hitting through walls
+
+Grim checked the distance and the aim of a hit, but not whether a block was in the way. The new `WallHitboxes` check
+does. If no part of the target can be seen, the hit is cancelled as well. Hitting over, past and through a gap in a wall
+still works.
+
+### Blocked attacks
+
+Flags alone don't save the person getting hit. After 4 flags in 10 seconds from `AimCenter`, `Reach`, `Hitboxes` or
+`WallHitboxes`, all attacks are blocked for 5 seconds, and every new flag starts the 5 seconds again. Keep cheating and
+you never hit anyone. Players with `grim.nomodifypacket` are exempt.
+
+### Perfect horse jump
+
+The strength of a horse jump depends only on how many ticks the jump key was held, and clients since 1.21.2 say when it's
+pressed and released. The new `VehicleJump` check works out the real strength. If the client claims another one, the
+jump is cancelled and the player is set back.
 
 ### FastBreak
 
@@ -64,11 +105,16 @@ Scripted players who turn around in the air while bridging, or turn fast with ra
 ### Not covered
 
 - Scaffolds that turn around once, in a single tick, and then only walk backwards aren't flagged.
-
 - Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
   hits the exact center on both axes.
 - Trigger bots and jump resets send the same inputs a good player would, so they aren't flagged.
-- Elytra, vehicle, crystal aura and inventory move cheats weren't tested.
+- Elytra, crystal aura, inventory move and vehicle cheats other than the horse jump weren't tested.
+
+## Upgrading
+
+The plugin is called `GrimBNHS` now, so its settings are in `plugins/GrimBNHS`. Copy your old `plugins/GrimAC` folder there
+to keep them, and remove the old jar. Commands, permissions and the plugin API are the same, and other plugins still find
+it as `GrimAC`.
 
 ## About Grim
 
