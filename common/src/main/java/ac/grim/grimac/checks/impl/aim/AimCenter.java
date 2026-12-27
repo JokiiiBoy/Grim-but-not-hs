@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * they aim at is still somewhere on the target's path, so the yaw tells us which point that is, and the pitch has to be
  * exactly right for it. This is easier to get right by accident, so most of the turns have to match.
  * <p>
- * When nobody moves there are no turns, but then every hit is at the exact center, with the same time between them.
+ * When nobody moves there are no turns, but then every hit is at the exact center, often with the same time between them.
  */
 @CheckData(name = "AimCenter", stableKey = "grim.aim.center", description = "Repeatedly aimed at the exact center of a hitbox")
 public class AimCenter extends Check implements RotationListener, PacketReceiveListener {
@@ -48,8 +48,8 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
     static final int WINDOW = 20;
     static final int CENTERED_TO_FLAG = 3;
     static final int ON_PATH_TO_FLAG = 14;
-    static final int STILL_HITS_TO_FLAG = 20;
-    static final int STEADY_HITS_TO_FLAG = 8;
+    static final int STILL_HITS_TO_FLAG = 10;
+    static final int STEADY_HITS_TO_FLAG = 6;
     private static final int TARGET_TICKS = 40;
     private static final int PATH_TICKS = 10;
 
@@ -110,7 +110,6 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
             stillHits++;
             steadyHits = ticksSinceAttack == lastGap ? steadyHits + 1 : 0;
         }
-        System.out.println("STDBG " + player.user.getName() + " gap=" + ticksSinceAttack + " err=" + (box == null ? "null" : centerError(center(box), eye, player.yaw, player.pitch)) + " yaw=" + player.yaw + " pitch=" + player.pitch + " box=" + box + " eye=" + eye + " still=" + stillHits + " steady=" + steadyHits);
         lastGap = ticksSinceAttack;
 
         if (stillHits >= STILL_HITS_TO_FLAG || steadyHits >= STEADY_HITS_TO_FLAG) {
