@@ -5,6 +5,8 @@ import ac.grim.grimac.checks.Check;
 import ac.grim.grimac.checks.CheckData;
 import ac.grim.grimac.checks.type.PacketReceiveListener;
 import ac.grim.grimac.player.GrimPlayer;
+import ac.grim.grimac.utils.data.IntToObjectPair;
+import ac.grim.grimac.utils.data.packetentity.JumpableEntity;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
@@ -48,8 +50,11 @@ public class VehicleJump extends Check implements PacketReceiveListener {
 
             int boost = action.getJumpBoost();
             if (!isPossible(boost) && flag(V.write(verbose()).sint(boost).sint(boost(heldTicks - 1)).uint(heldTicks)) && shouldModifyPackets()) {
-                event.setCancelled(true); // The jump isn't predicted either, so the player gets set back
+                event.setCancelled(true);
                 player.onPacketCancel();
+                // Don't predict the jump either, so that the player gets set back
+                IntToObjectPair<JumpableEntity> jump = player.vehicleData.pendingJumps.peekLast();
+                if (jump != null && jump.first() == boost) player.vehicleData.pendingJumps.removeLast();
             }
         }
     }

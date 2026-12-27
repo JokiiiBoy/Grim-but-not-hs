@@ -110,6 +110,7 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
             stillHits++;
             steadyHits = ticksSinceAttack == lastGap ? steadyHits + 1 : 0;
         }
+        System.out.println("STDBG " + player.user.getName() + " gap=" + ticksSinceAttack + " err=" + (box == null ? "null" : centerError(center(box), eye, player.yaw, player.pitch)) + " yaw=" + player.yaw + " pitch=" + player.pitch + " box=" + box + " eye=" + eye + " still=" + stillHits + " steady=" + steadyHits);
         lastGap = ticksSinceAttack;
 
         if (stillHits >= STILL_HITS_TO_FLAG || steadyHits >= STEADY_HITS_TO_FLAG) {
