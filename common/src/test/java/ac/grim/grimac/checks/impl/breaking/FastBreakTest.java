@@ -381,6 +381,30 @@ class FastBreakTest {
         assertTrue(BlockBreakSpeed.couldInstantlyBreakBlock(player, StateTypes.TORCH));
     }
 
+    @Test
+    void waitingBeforeMiningARestoredBlockIsNotMiningTime() throws ReflectiveOperationException {
+        FastBreak check = spy(newCheck());
+        doReturn(true).when(check).flag(any(Verbose.Writer.class));
+        CompensatedWorld world = mock(CompensatedWorld.class);
+        setPlayerField("compensatedWorld", world);
+        WrappedBlockState stone = WrappedBlockState.getDefaultState(CLIENT, StateTypes.STONE);
+        BlockBreak start = event(stone, DiggingAction.START_DIGGING);
+        when(world.getBlock(start.position)).thenReturn(stone);
+        check.onBlockBreak(start);
+        check.startBreak -= 60_000;
+        check.onBlockBreak(event(stone, DiggingAction.FINISHED_DIGGING));
+        verify(check, never()).flag(any(Verbose.Writer.class));
+
+        // Stands in front of the restored block for a while, then breaks it instantly
+        check.startBreak -= 60_000;
+        check.onPacketReceive(movementTick());
+        PacketReceiveEvent swing = mock(PacketReceiveEvent.class);
+        when(swing.getPacketType()).thenReturn(PacketType.Play.Client.ANIMATION);
+        check.onPacketReceive(swing);
+        check.onBlockBreak(event(stone, DiggingAction.FINISHED_DIGGING));
+        verify(check).flag(any(Verbose.Writer.class));
+    }
+
     @ParameterizedTest
     @EnumSource(value = PacketType.Play.Client.class, names = {"ANIMATION", "PUNCH"})
     void firstResumedSwingStartsTheTimingWindow(PacketType.Play.Client packetType) throws ReflectiveOperationException {

@@ -42,6 +42,8 @@ public class FastBreak extends Check implements BlockBreakListener, PacketReceiv
     // The block the player is currently breaking
     private Target target;
     private boolean awaitingSwing;
+    // The block was broken, and the player hasn't started to break the one restored in its place yet
+    private boolean awaitingRestart;
     // The maximum amount of damage the player deals to the block
     //
     // Includes changes in tool or ground status during the current attempt.
@@ -94,6 +96,7 @@ public class FastBreak extends Check implements BlockBreakListener, PacketReceiv
                 startBreak = now - (target == null ? 50 : 0);
                 target = new Target(blockBreak.position, blockBreak.block.getGlobalId(), type);
                 awaitingSwing = false;
+                awaitingRestart = false;
                 maximumBlockDamage = start.damage();
             } else if (player.getClientVersion().isOlderThan(ClientVersion.V_1_14_4)) {
                 clearTarget();
@@ -131,6 +134,7 @@ public class FastBreak extends Check implements BlockBreakListener, PacketReceiv
             // also set start time because the breaking netcode is fucked on 1.14.4+
             startBreak = lastFinishBreak;
             awaitingSwing = false;
+            awaitingRestart = true;
         } else {
             clearTarget();
         }
@@ -170,11 +174,12 @@ public class FastBreak extends Check implements BlockBreakListener, PacketReceiv
         if (awaitingSwing && supportsAnimation && !animation) return;
         if ((WrapperPlayClientPlayerFlying.isFlying(event.getPacketType()) || supportsAnimation && animation)
                 && observedType(player.compensatedWorld.getBlock(target.position)) == target.clientType) {
-            if (awaitingSwing && supportsAnimation) {
-                // Exclude idle look-away time after cancellation in the wall-clock timing model.
+            if (supportsAnimation && (awaitingSwing || awaitingRestart && animation)) {
+                // Exclude idle time after cancellation or before mining a restored block in the wall-clock timing model.
                 startBreak = System.currentTimeMillis() - 50;
             }
             awaitingSwing = false;
+            if (animation) awaitingRestart = false;
             maximumBlockDamage = Math.max(maximumBlockDamage, currentDamage());
         }
     }
@@ -182,6 +187,7 @@ public class FastBreak extends Check implements BlockBreakListener, PacketReceiv
     private void clearTarget() {
         target = null;
         awaitingSwing = false;
+        awaitingRestart = false;
         maximumBlockDamage = 0;
     }
 
