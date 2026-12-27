@@ -40,6 +40,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSe
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -125,6 +126,17 @@ public class SetbackTeleportUtil extends GrimProcessor implements PostPrediction
         return true;
     }
 
+    /**
+     * Sets the player back to an earlier position than the last known good one, taking away their horizontal speed.
+     * For checks that only know that a movement was illegal on a later tick, when the last known good position
+     * already includes the illegal movement. Setting back to that one would let the player keep what they gained.
+     */
+    public boolean executeRollbackSetback(@NotNull SetbackPosWithVector rollback) {
+        if (isExempt()) return false;
+        blockMovementsUntilResync(new SetbackPosWithVector(rollback.pos, new Vector3dm(0, rollback.vector.getY(), 0)), true, false);
+        return true;
+    }
+
     private boolean isExempt() {
         // Not exempting spectators here because timer check for spectators is actually valid.
         // Player hasn't spawned yet
@@ -159,6 +171,10 @@ public class SetbackTeleportUtil extends GrimProcessor implements PostPrediction
     }
 
     private void blockMovementsUntilResync(boolean simulateNextTickPosition, boolean isResync) {
+        blockMovementsUntilResync(lastKnownGoodPosition, simulateNextTickPosition, isResync);
+    }
+
+    private void blockMovementsUntilResync(SetbackPosWithVector goodPosition, boolean simulateNextTickPosition, boolean isResync) {
         if (requiredSetBack == null) return; // Hasn't spawned
         if (player.platformPlayer != null && player.noSetbackPermission)
             return; // The player has permission to cheat
@@ -171,7 +187,7 @@ public class SetbackTeleportUtil extends GrimProcessor implements PostPrediction
             lastWorldResync = System.currentTimeMillis();
         }
 
-        Vector3dm clientVel = lastKnownGoodPosition.vector.clone();
+        Vector3dm clientVel = goodPosition.vector.clone();
 
         Pair<VelocityData, Vector3dm> futureKb = player.checkManager.getKnockbackHandler().getFutureKnockback();
         VelocityData futureExplosion = player.checkManager.getExplosionHandler().getFutureExplosion();
@@ -188,7 +204,7 @@ public class SetbackTeleportUtil extends GrimProcessor implements PostPrediction
             clientVel.add(futureExplosion.vector);
         }
 
-        Vector3d position = lastKnownGoodPosition.pos;
+        Vector3d position = goodPosition.pos;
 
         SimpleCollisionBox oldBB = player.boundingBox;
         player.boundingBox = GetBoundingBox.getPlayerBoundingBox(player, position.getX(), position.getY(), position.getZ());
