@@ -4,6 +4,11 @@
  <p>A fork of <a href="https://github.com/GrimAnticheat/Grim">GrimAC</a> by <a href="https://github.com/JokiiiBoy">JokiiiBoy</a> that closes bypasses the original still has.</p>
 </div>
 
+> [!WARNING]
+> **This is a work in progress, and some of it isn't tested yet.** The new checks were tried against one cheat client and
+> scripted players, not on a server full of real people. Expect missing checks and maybe some false flags, and don't add
+> automatic bans for the new checks yet. See [Not covered](#not-covered) for what is known to be missing or untested.
+
 ## Who made this
 
 I'm a cheat developer. I also fix anticheats now, because somebody had to.
