@@ -27,7 +27,7 @@ public class GrimHistoryMigrate implements BuildableCommand {
     @Override
     public void register(CommandManager<Sender> commandManager, CloudPlatformCommandArguments arguments) {
         commandManager.command(
-                commandManager.commandBuilder("grim", "grimac")
+                commandManager.commandBuilder("grimbnhs", "grim", "grimac")
                         .literal("history")
                         .literal("migrate")
                         .permission("grim.history.migrate")
@@ -101,7 +101,7 @@ public class GrimHistoryMigrate implements BuildableCommand {
                             : "Legacy tables retained."), NamedTextColor.GREEN));
         } catch (BackendException | RuntimeException e) {
             logBoth(sender, Component.text("Migration failed. " + e.getMessage(), NamedTextColor.RED));
-            LogUtil.error("Legacy migration failed via /grim history migrate", e);
+            LogUtil.error("Legacy migration failed via /grimbnhs history migrate", e);
         }
     }
 

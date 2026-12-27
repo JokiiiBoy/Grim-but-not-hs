@@ -113,8 +113,10 @@ Scripted players who turn around in the air while bridging, or turn fast with ra
 ## Upgrading
 
 The plugin is called `GrimBNHS` now, so its settings are in `plugins/GrimBNHS`. Copy your old `plugins/GrimAC` folder there
-to keep them, and remove the old jar. Commands, permissions and the plugin API are the same, and other plugins still find
-it as `GrimAC`.
+to keep them, and remove the old jar.
+
+The main command is `/grimbnhs`. `/grim` and `/grimac` still work, permissions and the plugin API are the same, and other
+plugins still find it as `GrimAC`.
 
 ## About Grim
 
