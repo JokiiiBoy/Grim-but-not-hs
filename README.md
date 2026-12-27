@@ -1,22 +1,57 @@
 <div align="center">
- <h1>GrimAC</h1>
-
- <div>
-  <a href="https://github.com/GrimAnticheat/Grim/actions/workflows/gradle-publish.yml">
-   <img alt="Workflow" src="https://img.shields.io/github/actions/workflow/status/GrimAnticheat/Grim/gradle-publish.yml?style=flat&logo=github"/>
-  </a>&nbsp;&nbsp;
-  <a href="https://modrinth.com/plugin/grimac">
-   <img alt="Modrinth" src="https://img.shields.io/modrinth/v/LJNGWSvH?style=flat&label=version&logo=modrinth">
-  </a>&nbsp;&nbsp;
-  <a href="https://modrinth.com/plugin/grimac#download">
-   <img alt="Downloads" src="https://img.shields.io/modrinth/dt/LJNGWSvH?style=flat&logo=modrinth&label=downloads&link=https%3A%2F%2Fmodrinth.com%2Fplugin%2Fgrimac%23download">
-  </a>&nbsp;&nbsp;
-  <a href="https://discord.grim.ac">
-   <img alt="Discord" src="https://img.shields.io/discord/811396969670901800?style=flat&label=discord&logo=discord">
-  </a>
- </div>
- <br>
+ <h1>Grim but not hs</h1>
+ <p>A fork of <a href="https://github.com/GrimAnticheat/Grim">GrimAC</a> by <a href="https://github.com/JokiiiBoy">JokiiiBoy</a> that closes bypasses the original still has.</p>
 </div>
+
+## What this fork changes
+
+The changes come from running a cheat client that gets past Grim against a local Paper 26.3 server, module by module,
+next to the same actions done legitimately.
+
+### NoSlow
+
+Grim flagged the "2 Tick" and "1.19" NoSlow modes, but its setbacks didn't stop them. The first tick without slowdown
+isn't flagged, so it was saved as a good position, and every setback went there: the cheater kept the distance they
+gained. Setbacks now go to the position from before that tick.
+
+Distance covered in 3 seconds while eating:
+
+| | Grim | This fork |
+|---|---|---|
+| Legit player (varies between runs) | 1.7 blocks | 2.2 blocks |
+| NoSlow "2 Tick" | 5.6 blocks | 1.7 blocks |
+| NoSlow "1.19" | 3.6 blocks | 1.1 blocks |
+
+### Killaura
+
+Grim had no check for how a killaura aims, so one with realistic rotations and a single target got no flags at all.
+The new `AimCenter` check looks for what gives it away: it always turns to the exact center of the hitbox. That still
+holds when it aims ahead of a moving target, because the point it aims at is on the target's path.
+
+Turns that went within 0.2 degrees of the center, against a strafing player:
+
+| | Matching turns | Most in 20 turns |
+|---|---|---|
+| Killaura | 70 of 75 | 19 |
+| Scripted player following the center closely | 27 of 144 | 9 |
+
+It takes 14 of the last 20 turns to flag. It only alerts, it doesn't block hits or kick. The legit side of this was
+measured with scripted players, so check the alerts on your server before you add a punishment for it.
+
+### FastBreak
+
+When a block came back in the same spot, like in a cobblestone generator or a regenerating mine, the time a player
+waited before mining it again counted as mining time. That let them break it too fast without a flag. The time now
+starts when they start to mine.
+
+### Not covered
+
+- Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
+  hits the exact center on both axes.
+- Trigger bots and jump resets send the same inputs a good player would, so they aren't flagged.
+- Elytra, vehicle, crystal aura and inventory move cheats weren't tested.
+
+## About Grim
 
 GrimAC is an open source Minecraft anticheat designed to support the latest versions of Minecraft.
 It currently supports Minecraft versions 1.8–26.3. Geyser players are fully exempt from the anticheat to prevent false positives.
@@ -25,13 +60,8 @@ A premium version is planned, which will offer additional subscription-based pai
 
 ## Downloads
 
-- Latest updates:
-  - **[Modrinth](https://modrinth.com/plugin/grimac)** *(recommended)*
-  - GitHub
-  artifacts: [Bukkit](https://nightly.link/GrimAnticheat/Grim/workflows/gradle-publish/2.0/grimac-bukkit.zip), [Fabric](https://nightly.link/GrimAnticheat/Grim/workflows/gradle-publish/2.0/grimac-fabric.zip) *(bleeding edge)*
-- Major releases only:
-  - ~~[Hangar](https://hangar.papermc.io/GrimAnticheat/GrimAnticheat)~~
-  - ~~[SpigotMC](https://www.spigotmc.org/resources/grim-anticheat.99923/)~~
+This fork has no prebuilt downloads yet, [compile it](#compiling-from-source) to get the changes above. The builds on
+[Modrinth](https://modrinth.com/plugin/grimac) are the original Grim, without them.
 
 ## Requirements & Installation
 
@@ -44,6 +74,8 @@ If you use a proxy such as Velocity or BungeeCord:
   Grim does not support having ViaVersion installed on the proxy, even if it is also installed on the backend.
 
 ## Resources
+
+These belong to the original Grim. Please don't report problems with this fork to them.
 
 - For documentation and examples visit the [Wiki](https://github.com/GrimAnticheat/Grim/wiki).
 - For answers to commonly asked questions visit the [FAQ](https://github.com/GrimAnticheat/Grim/wiki/FAQ).
@@ -62,8 +94,8 @@ information.
 
 ## Compiling From Source
 
-1. `git clone https://github.com/GrimAnticheat/Grim.git`
-2. `cd Grim`
+1. `git clone https://github.com/JokiiiBoy/Grim-but-not-hs.git`
+2. `cd Grim-but-not-hs`
 3. `./gradlew build`
 4. The final jars will compile into the `<platform>/build/libs` folders
 
