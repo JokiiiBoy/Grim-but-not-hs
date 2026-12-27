@@ -168,6 +168,8 @@ public class CheckManager implements BasicReloadable {
 
                 // combat
                 .put(Hitboxes.class, new Hitboxes(player)) // invoked by Reach
+                .put(WallHitboxes.class, new WallHitboxes(player)) // invoked by Reach
+                .put(AttackBlocker.class, new AttackBlocker(player))
                 .put(InvalidInteractCursor.class, new InvalidInteractCursor(player))
                 .put(InvalidInteractTarget.class, new InvalidInteractTarget(player))
                 .put(MultiInteractCursor.class, new MultiInteractCursor(player))
@@ -275,6 +277,7 @@ public class CheckManager implements BasicReloadable {
                 .put(VehicleD.class, new VehicleD(player))
                 .put(VehicleE.class, new VehicleE(player))
                 .put(VehicleF.class, new VehicleF(player))
+                .put(VehicleJump.class, new VehicleJump(player))
 
                 // debug
                 .put(SuperDebug.class, new SuperDebug(player))

@@ -21,13 +21,17 @@ import ac.grim.grimac.checks.Check;
 import ac.grim.grimac.checks.CheckData;
 import ac.grim.grimac.checks.type.PacketReceiveListener;
 import ac.grim.grimac.player.GrimPlayer;
+import ac.grim.grimac.utils.collisions.HitboxData;
 import ac.grim.grimac.utils.collisions.datatypes.SimpleCollisionBox;
+import ac.grim.grimac.utils.data.HitData;
 import ac.grim.grimac.utils.data.packetentity.PacketEntity;
 import ac.grim.grimac.utils.data.packetentity.PacketEntitySizeable;
 import ac.grim.grimac.utils.data.packetentity.dragon.PacketEntityEnderDragonPart;
+import ac.grim.grimac.utils.math.GrimMath;
 import ac.grim.grimac.utils.math.Vector3dm;
 import ac.grim.grimac.utils.math.VectorUtils;
 import ac.grim.grimac.utils.nmsutil.ReachUtils;
+import ac.grim.grimac.utils.nmsutil.WorldRayTrace;
 import ac.grim.grimac.utils.viaversion.ViaVersionUtil;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
@@ -43,6 +47,7 @@ import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.GameMode;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.util.Vector3i;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
 import com.viaversion.viaversion.api.Via;
@@ -189,7 +194,8 @@ public class Reach extends Check implements PacketReceiveListener {
             )); // Queue for next tick for very precise check
         }
 
-        boolean knownInvalid = attackRangeMovement == null && isKnownInvalid(entity, hasRange, maxReach, hitboxMargin);
+        boolean knownInvalid = attackRangeMovement == null && isKnownInvalid(entity, hasRange, maxReach, hitboxMargin)
+                || isHidden(entity) && isBehindBlock(entity, player.x, player.y, player.z, hasRange, maxReach, hitboxMargin, null);
 
         if ((shouldModifyPackets() && cancelImpossibleHits && knownInvalid) || tooManyAttacks) {
             event.setCancelled(true);
@@ -234,7 +240,8 @@ public class Reach extends Check implements PacketReceiveListener {
             InteractionData interactionData = attack.getValue();
             CheckResult result = checkReach(reachEntity, interactionData.x, interactionData.y, interactionData.z, interactionData.hasAttackRange, interactionData.maxReach, interactionData.hitboxMargin, interactionData.attackRangeMovement, false);
             switch (result.type()) {
-                case REACH -> flag(
+                case REACH -> {
+                    if (flag(
                         V.write(verbose()).f64(result.minDistance()).uint(Math.max(0, reachEntity.getType().getId(PacketEvents.getAPI().getServerManager().getVersion().toClientVersion()))),
                         () -> {
                             String added = ", type=" + reachEntity.getType().getName().getKey();
@@ -242,18 +249,28 @@ public class Reach extends Check implements PacketReceiveListener {
                                 added += ", size=" + sizeable.size;
                             }
                             return result.verbose() + added;
-                        });
+                        })) onCombatFlag();
+                }
                 case HITBOX -> {
                     String added = "type=" + reachEntity.getType().getName().getKey();
                     if (reachEntity instanceof PacketEntitySizeable sizeable) {
                         added += ", size=" + sizeable.size;
                     }
-                    player.checkManager.get(Hitboxes.class).flag(result.verbose() + added);
+                    if (player.checkManager.get(Hitboxes.class).flag(result.verbose() + added)) onCombatFlag();
+                }
+                case NONE -> {
+                    if (isBehindBlock(reachEntity, interactionData.x, interactionData.y, interactionData.z, interactionData.hasAttackRange, interactionData.maxReach, interactionData.hitboxMargin, interactionData.attackRangeMovement)) {
+                        if (player.checkManager.get(WallHitboxes.class).flag("type=" + reachEntity.getType().getName().getKey())) onCombatFlag();
+                    }
                 }
             }
         }
 
         playerAttackQueue.clear();
+    }
+
+    private void onCombatFlag() {
+        if (shouldModifyPackets()) player.checkManager.get(AttackBlocker.class).onCombatFlag();
     }
 
     @NotNull
@@ -264,21 +281,7 @@ public class Reach extends Check implements PacketReceiveListener {
         double maxReach = applyReachModifiers(targetBox, hasAttackRange, itemMaxReach, itemHitboxMargin, !player.packetStateData.didLastLastMovementIncludePosition) + movementAllowance;
         double minDistance = Double.MAX_VALUE;
 
-        // https://bugs.mojang.com/browse/MC-67665
-        List<Vector3dm> possibleLookDirs = new ArrayList<>(Collections.singletonList(ReachUtils.getLook(player, player.yaw, player.pitch)));
-
-        // If we are a tick behind, we don't know their next look so don't bother doing this
-        if (!isPrediction) {
-            // 1.7 players do not have any of these issues! They are always on the latest look vector
-            if (player.getClientVersion().isNewerThanOrEquals(ClientVersion.V_1_8)) {
-                possibleLookDirs.add(ReachUtils.getLook(player, player.lastYaw, player.pitch));
-
-                // 1.9+ players could be a tick behind because we don't get skipped ticks
-                if (player.getClientVersion().isNewerThanOrEquals(ClientVersion.V_1_9)) {
-                    possibleLookDirs.add(ReachUtils.getLook(player, player.lastYaw, player.lastPitch));
-                }
-            }
-        }
+        List<Vector3dm> possibleLookDirs = getPossibleLookDirs(isPrediction);
 
         // +3 would be 3 + 3 = 6, which is the pre-1.20.5 behaviour, preventing "Missed Hitbox"
         final double distance = maxReach + 3;
@@ -317,6 +320,91 @@ public class Reach extends Check implements PacketReceiveListener {
         }
 
         return NONE;
+    }
+
+    private List<Vector3dm> getPossibleLookDirs(boolean isPrediction) {
+        // https://bugs.mojang.com/browse/MC-67665
+        List<Vector3dm> possibleLookDirs = new ArrayList<>(Collections.singletonList(ReachUtils.getLook(player, player.yaw, player.pitch)));
+
+        // If we are a tick behind, we don't know their next look so don't bother doing this
+        if (!isPrediction) {
+            // 1.7 players do not have any of these issues! They are always on the latest look vector
+            if (player.getClientVersion().isNewerThanOrEquals(ClientVersion.V_1_8)) {
+                possibleLookDirs.add(ReachUtils.getLook(player, player.lastYaw, player.pitch));
+
+                // 1.9+ players could be a tick behind because we don't get skipped ticks
+                if (player.getClientVersion().isNewerThanOrEquals(ClientVersion.V_1_9)) {
+                    possibleLookDirs.add(ReachUtils.getLook(player, player.lastYaw, player.lastPitch));
+                }
+            }
+        }
+
+        return possibleLookDirs;
+    }
+
+    /**
+     * @return whether there is a block in front of the entity for every look that hits it
+     */
+    private boolean isBehindBlock(PacketEntity entity, double x, double y, double z, boolean hasAttackRange, float itemMaxReach, float itemHitboxMargin, Vector3dm attackRangeMovement) {
+        if (blacklisted.contains(entity.getType()) || !entity.isLivingEntity) return false;
+
+        SimpleCollisionBox targetBox = getTargetBox(entity);
+        double maxReach = applyReachModifiers(targetBox, hasAttackRange, itemMaxReach, itemHitboxMargin, true);
+        if (attackRangeMovement != null) maxReach += getAttackRangeMovementAllowance(attackRangeMovement);
+
+        boolean blocked = false;
+        for (Vector3dm look : getPossibleLookDirs(false)) {
+            look.multiply(maxReach);
+            for (double eyeHeight : player.getPossibleEyeHeights()) {
+                Vector3d eye = new Vector3d(x, y + eyeHeight, z);
+                if (ReachUtils.isVecInside(targetBox, eye)) return false;
+
+                Vector3d hit = ReachUtils.calculateIntercept(targetBox, eye, eye.add(look.getX(), look.getY(), look.getZ())).first();
+                if (hit == null) continue;
+                if (!isBlocked(eye, hit)) return false;
+                blocked = true;
+            }
+        }
+        return blocked;
+    }
+
+    /**
+     * @return whether no part of the entity can be seen, so that the next look doesn't matter either
+     */
+    private boolean isHidden(PacketEntity entity) {
+        if (blacklisted.contains(entity.getType()) || !entity.isLivingEntity) return false;
+
+        SimpleCollisionBox box = getTargetBox(entity).expand(0.1);
+        for (double eyeHeight : player.getPossibleEyeHeights()) {
+            Vector3d eye = new Vector3d(player.x, player.y + eyeHeight, player.z);
+            if (ReachUtils.isVecInside(box, eye)) return false;
+
+            for (int i = 0; i < 27; i++) {
+                Vector3d point = new Vector3d(
+                        GrimMath.lerp(i % 3 / 2.0, box.minX, box.maxX),
+                        GrimMath.lerp(i / 3 % 3 / 2.0, box.minY, box.maxY),
+                        GrimMath.lerp(i / 9 / 2.0, box.minZ, box.maxZ));
+                if (!isBlocked(eye, point)) return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isBlocked(Vector3d from, Vector3d to) {
+        return WorldRayTrace.traverseBlocks(player, from, to, (block, x, y, z) -> {
+            if (!block.getType().isSolid()) return null;
+
+            List<SimpleCollisionBox> boxes = new ArrayList<>();
+            HitboxData.getBlockHitbox(player, null, player.getClientVersion(), block, false, x, y, z).downCast(boxes);
+            for (SimpleCollisionBox box : boxes) {
+                // The client may be inside of a block that was just placed
+                if (ReachUtils.isVecInside(box, from)) continue;
+
+                Vector3d hit = ReachUtils.calculateIntercept(box, from, to).first();
+                if (hit != null) return new HitData(new Vector3i(x, y, z), Vector3dm.from(hit), null, block);
+            }
+            return null;
+        }) != null;
     }
 
     private SimpleCollisionBox getTargetBox(PacketEntity reachEntity) {

@@ -3,6 +3,7 @@ package ac.grim.grimac.checks.impl.aim;
 import ac.grim.grimac.api.storage.verbose.Verbose;
 import ac.grim.grimac.checks.Check;
 import ac.grim.grimac.checks.CheckData;
+import ac.grim.grimac.checks.impl.combat.AttackBlocker;
 import ac.grim.grimac.checks.type.PacketReceiveListener;
 import ac.grim.grimac.checks.type.RotationListener;
 import ac.grim.grimac.player.GrimPlayer;
@@ -24,10 +25,15 @@ import org.jetbrains.annotations.Nullable;
  * When the target moves, we don't know exactly where the client sees it, and killauras also aim ahead of it. The center
  * they aim at is still somewhere on the target's path, so the yaw tells us which point that is, and the pitch has to be
  * exactly right for it. This is easier to get right by accident, so most of the turns have to match.
+ * <p>
+ * When nobody moves there are no turns, but then every hit is at the exact center, with the same time between them.
  */
 @CheckData(name = "AimCenter", stableKey = "grim.aim.center", description = "Repeatedly aimed at the exact center of a hitbox")
 public class AimCenter extends Check implements RotationListener, PacketReceiveListener {
-    private static final Verbose V = Verbose.of("[at target|on path], centered={uint}/{uint}");
+    private static final Verbose V = Verbose.of("[at target|on path], centered={uint}/{uint}")
+            .or("still, hits={uint}, steady={uint}");
+    private static final int KIND_TURN = 0;
+    private static final int KIND_STILL = 1;
 
     // Rounding to mouse steps moves the look by up to 0.08 degrees on the default sensitivity
     static final double MAX_ERROR = 0.2;
@@ -42,6 +48,8 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
     static final int WINDOW = 20;
     static final int CENTERED_TO_FLAG = 3;
     static final int ON_PATH_TO_FLAG = 14;
+    static final int STILL_HITS_TO_FLAG = 20;
+    static final int STEADY_HITS_TO_FLAG = 8;
     private static final int TARGET_TICKS = 40;
     private static final int PATH_TICKS = 10;
 
@@ -53,6 +61,8 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
     // The last turn, if it was made before we knew the player's target
     private Turn pending;
     private float lastPathPitch;
+    // Hits in a row at the center, and how many of the last ones had the same number of ticks between them
+    private int stillHits, steadyHits, lastGap;
 
     private Vector3d lastTarget;
     private double pathX, pathZ;
@@ -82,12 +92,33 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
             ticksSinceMoved = ticksSinceMovedVertically = PATH_TICKS + 1;
         }
 
+        checkStill();
         ticksSinceAttack = 0;
         if (pending != null) {
             Turn turn = pending;
             pending = null;
             check(turn);
         }
+    }
+
+    private void checkStill() {
+        SimpleCollisionBox box = getTargetBox();
+        Vector3d eye = new Vector3d(player.x, player.y + player.getPossibleEyeHeights()[0], player.z);
+        if (box == null || centerError(center(box), eye, player.yaw, player.pitch) > MAX_ERROR) {
+            stillHits = steadyHits = 0;
+        } else {
+            stillHits++;
+            steadyHits = ticksSinceAttack == lastGap ? steadyHits + 1 : 0;
+        }
+        lastGap = ticksSinceAttack;
+
+        if (stillHits >= STILL_HITS_TO_FLAG || steadyHits >= STEADY_HITS_TO_FLAG) {
+            onFlag(V.write(verbose(), KIND_STILL).uint(stillHits).uint(steadyHits));
+        }
+    }
+
+    private void onFlag(Verbose.Writer details) {
+        if (flag(details) && shouldModifyPackets()) player.checkManager.get(AttackBlocker.class).onCombatFlag();
     }
 
     private void trackPath() {
@@ -155,7 +186,7 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
         centered.add(error <= MAX_ERROR);
         if (error <= MAX_ERROR && centered.count() >= CENTERED_TO_FLAG) {
             flagged = true;
-            flag(V.write(verbose()).bool(true).uint(centered.count()).uint(centered.size));
+            onFlag(V.write(verbose(), KIND_TURN).bool(true).uint(centered.count()).uint(centered.size));
         }
 
         if (ticksSinceMoved <= PATH_TICKS && ticksSinceMovedVertically > PATH_TICKS && !Double.isNaN(pathError)
@@ -164,7 +195,7 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
             onPath.add(pathError <= MAX_ERROR);
             if (!flagged && pathError <= MAX_ERROR && onPath.count() >= ON_PATH_TO_FLAG) {
                 flagged = true;
-                flag(V.write(verbose()).bool(false).uint(onPath.count()).uint(onPath.size));
+                onFlag(V.write(verbose(), KIND_TURN).bool(false).uint(onPath.count()).uint(onPath.size));
             }
         }
 

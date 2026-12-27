@@ -118,7 +118,8 @@ dependencies {
 }
 
 bukkit {
-    name = "GrimAC"
+    name = "GrimBNHS"
+    provides = listOf("GrimAC") // Other plugins look it up by this name
     author = "GrimAC"
     main = "ac.grim.grimac.platform.bukkit.GrimACBukkitLoaderPlugin"
     website = "https://grim.ac/"
