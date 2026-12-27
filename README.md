@@ -44,7 +44,26 @@ When a block came back in the same spot, like in a cobblestone generator or a re
 waited before mining it again counted as mining time. That let them break it too fast without a flag. The time now
 starts when they start to mine.
 
+### Scaffold
+
+A scaffold that keeps the player moving straight while it turns around in the air ("Telly" with a movement fix) got no
+flags. To do that it has to go through every movement key direction, undoing each tick of the turn. The new
+`AimMoveFix` check looks for that, sets the player back and stops them from placing blocks for 5 seconds. It needs
+1.21.2+ clients and servers, because older ones don't tell which keys are pressed.
+
+Blocks bridged over a gap in 3.5 seconds:
+
+| | Without the check | This fork |
+|---|---|---|
+| Telly | 18 | 0 |
+| Telly, turning around at once | 16 | 4 |
+| Normal | 7 | 0 |
+
+Scripted players who turn around in the air while bridging, or turn fast with random keys, weren't flagged.
+
 ### Not covered
+
+- Scaffolds that turn around once, in a single tick, and then only walk backwards aren't flagged.
 
 - Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
   hits the exact center on both axes.
