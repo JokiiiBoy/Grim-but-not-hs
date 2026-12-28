@@ -244,6 +244,8 @@ public class CheckManager implements BasicReloadable {
 
                 // place
                 .put(AirLiquidPlace.class, new AirLiquidPlace(player))
+                .put(BridgePlace.class, new BridgePlace(player))
+                .put(CursorPlace.class, new CursorPlace(player))
                 .put(DuplicateRotPlace.class, new DuplicateRotPlace(player))
                 .put(FabricatedPlace.class, new FabricatedPlace(player))
                 .put(FarPlace.class, new FarPlace(player))

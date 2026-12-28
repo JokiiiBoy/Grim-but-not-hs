@@ -111,6 +111,25 @@ Blocks bridged over a gap in 3.5 seconds:
 
 Scripted players who turn around in the air while bridging, or turn fast with random keys, weren't flagged.
 
+Scaffolds that turn around once and then only walk backwards got no flags either. Two new checks look for those, and stop
+them from placing blocks for 5 seconds:
+
+- `CursorPlace`: the client also sends which point of the block it clicked. For a real client that point is always
+  exactly where it looks. Scaffolds that make it up were off by half a block or more. It flags from 0.1 blocks.
+- `BridgePlace`: walking off the edge at full speed without sneaking, with exactly one click for every block, 12 times
+  in a row. Or 5 times, if they turn right after each block and don't move the mouse at all until the next one.
+
+| Normal scaffold, rotation mode | Without the checks, 3.5 seconds | This fork, 5 seconds |
+|---|---|---|
+| Backwards | 13 blocks, no flags | 6 blocks, then falls |
+| Simple | 13 blocks, no flags | 0 to 2 blocks, then falls |
+| Accure | 12 blocks, no flags | 6 to 13 blocks, then falls |
+
+Scripted players who bridged sneaking, bridged without sneaking at 20 clicks per second, towered up, or turned and placed
+at the same moment weren't flagged. Neither were 3000 simulated fast clickers. Real players weren't tested yet. Mods that
+place blocks for the player, like Litematica's easy place, could be flagged by `CursorPlace`. Both checks need 1.21.2+
+clients and servers.
+
 ### Auto walk and Baritone
 
 Baritone walked straight through Grim without a single flag. Bots like it follow a path of blocks: each tick they look at
@@ -125,7 +144,7 @@ Distance on an 80 block course with obstacles, and how many of the last 20 turns
 | | Matching turns | Without the check | This fork |
 |---|---|---|---|
 | Baritone 1.20.0 | 20 | 80 blocks | 15 blocks |
-| Pathfinder with smooth turns | 12 to 17 | 80 blocks | 17 blocks |
+| Pathfinder with smooth turns | 12 to 17 | 80 blocks | 8 to 80 blocks, depending on the route |
 
 The smooth one also changes its keys in corners, so in this test `AimMoveFix` was the check that stopped it.
 
@@ -134,7 +153,8 @@ clients and servers.
 
 ### Not covered
 
-- Scaffolds that turn around once, in a single tick, and then only walk backwards aren't flagged.
+- `BridgePlace` needs a few blocks before it flags, so short bridges still work.
+- Pathfinders with smooth turns are flagged, but often late. On some routes they still got to the end of the course.
 - Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
   hits the exact center on both axes.
 - An auto walk that only holds the forward key looks the same as a person holding it, so it isn't flagged.
