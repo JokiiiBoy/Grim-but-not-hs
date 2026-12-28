@@ -111,11 +111,33 @@ Blocks bridged over a gap in 3.5 seconds:
 
 Scripted players who turn around in the air while bridging, or turn fast with random keys, weren't flagged.
 
+### Auto walk and Baritone
+
+Baritone walked straight through Grim without a single flag. Bots like it follow a path of blocks: each tick they look at
+the exact center of the next one and walk forward. The new `AimPath` check counts how many of the last 20 turns ended
+there. It flags at 17, or at 13 if the turns are smooth and the pitch never moves.
+
+A normal setback doesn't bother a bot, it just walks on. So `AimPath` and `AimMoveFix` always set the player back to the
+same spot, until there were no flags for 5 seconds.
+
+Distance on an 80 block course with obstacles, and how many of the last 20 turns matched at most:
+
+| | Matching turns | Without the check | This fork |
+|---|---|---|---|
+| Baritone 1.20.0 | 20 | 80 blocks | 15 blocks |
+| Pathfinder with smooth turns | 12 to 17 | 80 blocks | 17 blocks |
+
+The smooth one also changes its keys in corners, so in this test `AimMoveFix` was the check that stopped it.
+
+3000 simulated people, walking for a minute each, weren't flagged. Real players weren't tested yet. It needs 1.21.2+
+clients and servers.
+
 ### Not covered
 
 - Scaffolds that turn around once, in a single tick, and then only walk backwards aren't flagged.
 - Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
   hits the exact center on both axes.
+- An auto walk that only holds the forward key looks the same as a person holding it, so it isn't flagged.
 - Trigger bots and jump resets send the same inputs a good player would, so they aren't flagged.
 - Elytra, crystal aura, inventory move and vehicle cheats other than the horse jump weren't tested.
 

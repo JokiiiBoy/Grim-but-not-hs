@@ -86,7 +86,7 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
     private void onCorrected() {
         if (!flag(V.write(verbose()).uint(score))) return;
         blockPlaceTicks = BLOCK_PLACE_TICKS;
-        if (shouldSetback()) executeViolationSetback();
+        if (shouldSetback()) player.checkManager.get(AimPath.class).setBackToStart();
     }
 
     @Override
