@@ -727,6 +727,7 @@ public class CheckManagerListener extends PacketListenerAbstract {
                     // released while standing still has to reach the pose here or the next move uses a stale hitbox
                     PlayerBaseTick.updatePlayerPose(player);
                     player.wasSneaking = player.isSneaking;
+                    player.movementCheckRunner.handleTickWithoutMovement();
                     Collisions.updateStuckSpeed(player);
                 }
 

@@ -50,8 +50,10 @@ public class SneakingEstimator extends GrimProcessor implements PostPredictionLi
 
     @Override
     public void onPredictionComplete(final PredictionComplete predictionComplete) {
-        if (!predictionComplete.isChecked()) return;
+        if (predictionComplete.isChecked()) updateHiddenVelocity();
+    }
 
+    public void updateHiddenVelocity() {
         // player.friction already includes air drag
         double trueFriction = player.friction;
         if (player.wasTouchingLava) trueFriction = 0.5;

@@ -165,15 +165,18 @@ public class MovementCheckRunner extends GrimProcessor {
         return !Collisions.maybeBackOffFromEdge(movement, player, true).equals(movement);
     }
 
-    private void check(PositionUpdate update) {
-        if (update.isTeleport()) {
-            handleTeleport(update);
-            return;
+    /**
+     * A sneaking player that an edge stops completely sends no movement for that tick, but still builds up speed.
+     * Without this the edge goes unnoticed, and the first move after letting go of sneak looks wrong
+     */
+    public void handleTickWithoutMovement() {
+        updateStuckOnEdge(0, 0);
+        if (player.uncertaintyHandler.stuckOnEdge.hasOccurredSince(0)) {
+            player.checkManager.get(SneakingEstimator.class).updateHiddenVelocity();
         }
+    }
 
-        player.intersectedWithNetherPortal = false;
-        player.onGround = update.isOnGround();
-
+    private void updateStuckOnEdge(double movedX, double movedZ) {
         // This is here to prevent abuse of sneaking
         // Without this, players could sneak on a flat plane to avoid velocity
         // That would be bad so this prevents it
@@ -183,9 +186,8 @@ public class MovementCheckRunner extends GrimProcessor {
             // They move the position back by 0.05 blocks repeatedly until they are above ground
             // So by going forwards 0.05 blocks, we can determine if the player was influenced by this
 
-            // actualMovement is still last tick's here, the edge cuts this tick's movement
-            double movedX = GrimMath.clamp(player.x - player.lastX, -16, 16);
-            double movedZ = GrimMath.clamp(player.z - player.lastZ, -16, 16);
+            movedX = GrimMath.clamp(movedX, -16, 16);
+            movedZ = GrimMath.clamp(movedZ, -16, 16);
             double posX = Math.max(0.05, movedX + 0.05);
             double posZ = Math.max(0.05, movedZ + 0.05);
             double negX = Math.min(-0.05, movedX - 0.05);
@@ -211,6 +213,19 @@ public class MovementCheckRunner extends GrimProcessor {
                 player.uncertaintyHandler.stuckOnEdge.reset();
             }
         }
+    }
+
+    private void check(PositionUpdate update) {
+        if (update.isTeleport()) {
+            handleTeleport(update);
+            return;
+        }
+
+        player.intersectedWithNetherPortal = false;
+        player.onGround = update.isOnGround();
+
+        // actualMovement is still last tick's here, the edge cuts this tick's movement
+        updateStuckOnEdge(player.x - player.lastX, player.z - player.lastZ);
 
         player.compensatedWorld.tickPlayerInPistonPushingArea();
         player.compensatedEntities.tick();
