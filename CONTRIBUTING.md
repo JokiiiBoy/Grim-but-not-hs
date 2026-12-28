@@ -36,5 +36,5 @@ make the process go more smoothly.*
 
 ### Questions & Support
 
-- Join our [Discord](https://discord.grim.ac) if you have questions or need assistance.
+- Join our [Discord](https://discord.gg/4MHBbZe5SE) if you have questions or need assistance.
 - Refer to the [Wiki](https://github.com/GrimAnticheat/Grim/wiki) for project documentation.

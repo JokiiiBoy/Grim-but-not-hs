@@ -1,13 +1,17 @@
 <div align="center">
+ <img src="assets/icon.png" width="160" alt="GrimBNHS logo"/>
  <h1>GrimBNHS</h1>
  <p><b>Grim, but not hs.</b></p>
  <p>A fork of <a href="https://github.com/GrimAnticheat/Grim">GrimAC</a> by <a href="https://github.com/JokiiiBoy">JokiiiBoy</a> that closes bypasses the original still has.</p>
+ <a href="https://discord.gg/4MHBbZe5SE"><img alt="Join our Discord" src="https://img.shields.io/badge/Discord-join-55FFFF?style=for-the-badge&logo=discord&logoColor=white"/></a>
 </div>
 
 > [!WARNING]
 > **This is a work in progress, and some of it isn't tested yet.** The new checks were tried against one cheat client and
 > scripted players, not on a server full of real people. Expect missing checks and maybe some false flags, and don't add
 > automatic bans for the new checks yet. See [Not covered](#not-covered) for what is known to be missing or untested.
+
+Found a bypass, got flagged while playing legit, or have a question? **[Join the GrimBNHS Discord](https://discord.gg/4MHBbZe5SE).**
 
 ## Who made this
 

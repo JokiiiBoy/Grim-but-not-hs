@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#16242c"/><stop offset="1" stop-color="#05080b"/></radialGradient>
+    <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff"/><stop offset="1" stop-color="#0e7f99"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(83 88) scale(.7)">
+    <!-- scythe -->
+    <path d="M4 66Q60 22 128 8Q280-18 452 20Q466 30 450 40Q200 30 64 128L100 204Q98 218 84 214Z" fill="#f4fbfd"/>
+    <!-- hood -->
+    <path d="M66 474Q56 470 62 456C92 390 100 340 106 280C122 146 200 80 270 80C340 80 418 146 434 280C440 340 448 390 478 456Q484 470 474 474Z" fill="url(#hood)"/>
+    <!-- skull -->
+    <path d="M270 138C334 138 380 186 380 250C380 288 364 316 342 334V372Q342 382 332 382H304L298 366Q290 352 282 366L276 382H264L258 366Q250 352 242 366L236 382H210Q200 382 200 372V334C178 316 160 288 160 250C160 186 206 138 270 138Z" fill="#f4fbfd"/>
+    <!-- eyes: one of them is a crosshair -->
+    <path d="M200 262C198 240 214 236 232 242C252 250 262 262 260 274C256 296 240 302 226 300C208 296 201 280 200 262Z" fill="#071015"/>
+    <circle cx="313" cy="270" r="36" fill="#071015"/>
+    <g stroke="#5ff" stroke-width="7" stroke-linecap="round" fill="none"><circle cx="313" cy="270" r="19"/><path d="M313 239v17M313 284v17M282 270h17M327 270h17"/></g>
+  </g>
+</svg>
