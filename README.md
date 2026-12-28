@@ -53,6 +53,10 @@ Distance covered in 3 seconds while eating:
 | NoSlow "2 Tick" | 5.6 blocks | 1.7 blocks |
 | NoSlow "1.19" | 3.6 blocks | 1.1 blocks |
 
+The "Slot Change" mode switches to another slot and back within a tick. That stops the server from using the item, so it
+never finished eating anything, but it often wasn't flagged. The new `PacketOrderQ` check flags it when it's done 3 times in a
+row. It needs 1.21.2+ clients and servers.
+
 ### Killaura
 
 Grim had no check for how a killaura aims, so one with realistic rotations and a single target got no flags at all.
@@ -70,6 +74,24 @@ It takes 14 of the last 20 turns to flag. When nobody moves there are no turns, 
 exact center, or 7 with the same number of ticks between them. The legit side of this was measured with scripted
 players, so check the alerts on your server before you add a punishment for it.
 
+Killauras that add noise to their aim never stay at the exact center, so `AimCenter` misses them. The new `AimSnap` check
+looks at how they move instead. Their aim drifts off, and then jumps back to the target within a single tick, or bounces
+back and forth every tick if the noise is strong. It flags when 16 of the last 20 jumps landed on the target or just ahead
+of it, or at 9 bounces within 40 ticks. Out of 9000 simulated people, including ones with very good aim and ones with low
+FPS, the most were 14 jumps and 6 bounces.
+
+Damage dealt in about 16 seconds with "Human Aiming", in single runs:
+
+| Target, noise | Without the check | This fork |
+|---|---|---|
+| Standing, 2° | 182 | 69, then blocked |
+| Strafing, 2° | 189 | 7, then blocked |
+| Standing, 6° | 182 | 0 |
+| Strafing, 4° | 131 | 56 |
+| Strafing, 6° | 70 | 42 |
+
+Real players weren't tested yet. It needs 1.21.2+ clients and servers.
+
 ### Hitting through walls
 
 Grim checked the distance and the aim of a hit, but not whether a block was in the way. The new `WallHitboxes` check
@@ -78,7 +100,7 @@ still works.
 
 ### Blocked attacks
 
-Flags alone don't save the person getting hit. After 4 flags in 10 seconds from `AimCenter`, `Reach`, `Hitboxes` or
+Flags alone don't save the person getting hit. After 4 flags in 10 seconds from `AimCenter`, `AimSnap`, `Reach`, `Hitboxes` or
 `WallHitboxes`, all attacks are blocked for 5 seconds, and every new flag starts the 5 seconds again. Keep cheating and
 you never hit anyone. Players with `grim.nomodifypacket` are exempt.
 
@@ -157,6 +179,8 @@ clients and servers.
 - Pathfinders with smooth turns are flagged, but often late. On some routes they still got to the end of the course.
 - Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
   hits the exact center on both axes.
+- Killaura with noise in its aim is flagged less against targets that move randomly, or when both players move. It still
+  deals damage there.
 - An auto walk that only holds the forward key looks the same as a person holding it, so it isn't flagged.
 - Trigger bots and jump resets send the same inputs a good player would, so they aren't flagged.
 - Elytra, crystal aura, inventory move and vehicle cheats other than the horse jump weren't tested.

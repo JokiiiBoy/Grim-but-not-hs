@@ -10,6 +10,7 @@ import ac.grim.grimac.checks.impl.aim.AimDuplicateLook;
 import ac.grim.grimac.checks.impl.aim.AimModulo360;
 import ac.grim.grimac.checks.impl.aim.AimMoveFix;
 import ac.grim.grimac.checks.impl.aim.AimPath;
+import ac.grim.grimac.checks.impl.aim.AimSnap;
 import ac.grim.grimac.checks.impl.aim.processor.AimProcessor;
 import ac.grim.grimac.checks.impl.badpackets.*;
 import ac.grim.grimac.checks.impl.breaking.*;
@@ -124,6 +125,7 @@ public class CheckManager implements BasicReloadable {
                 .put(AimCenter.class, new AimCenter(player))
                 .put(AimMoveFix.class, new AimMoveFix(player))
                 .put(AimPath.class, new AimPath(player))
+                .put(AimSnap.class, new AimSnap(player))
 
                 // badpackets
                 .put(BadPacketsA.class, new BadPacketsA(player))
@@ -240,6 +242,7 @@ public class CheckManager implements BasicReloadable {
                 .put(PacketOrderN.class, new PacketOrderN(player))
                 .put(PacketOrderO.class, new PacketOrderO(player))
                 .put(PacketOrderP.class, new PacketOrderP(player))
+                .put(PacketOrderQ.class, new PacketOrderQ(player))
                 .put(TransactionOrder.class, new TransactionOrder(player))
 
                 // place

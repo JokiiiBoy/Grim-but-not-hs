@@ -203,7 +203,7 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
     }
 
     @Contract(pure = true)
-    private static Vector3d center(SimpleCollisionBox box) {
+    static Vector3d center(SimpleCollisionBox box) {
         return new Vector3d((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2);
     }
 
@@ -239,12 +239,12 @@ public class AimCenter extends Check implements RotationListener, PacketReceiveL
     }
 
     @Contract(pure = true)
-    private static double pitchError(Vector3d target, Vector3d eye, double distance, float pitch) {
+    static double pitchError(Vector3d target, Vector3d eye, double distance, float pitch) {
         return Math.abs(pitch - Math.toDegrees(Math.atan2(eye.getY() - target.getY(), distance)));
     }
 
     @Contract(pure = true)
-    private static double wrap(double degrees) {
+    static double wrap(double degrees) {
         return Math.IEEEremainder(degrees, 360);
     }
 
