@@ -25,10 +25,21 @@ import static com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayC
  * <p>
  * With a lot of noise the aim doesn't land close to the center. It's too far off again right away instead, so it bounces
  * back and forth every tick, which is faster than a hand can shake a mouse that far.
+ * <p>
+ * Killauras that turn at the speed of recorded mouse movements stop part of the way instead of at the center. The turn is
+ * still a single tick long, and goes straight towards the exact center.
+ * <p>
+ * They also follow the height of the center when someone jumps or gets knocked up, by going a big part of the way every
+ * tick. People react later than that, and mostly don't move their aim up and down at all.
  */
 @CheckData(name = "AimSnap", stableKey = "grim.aim.snap", description = "Repeatedly snapped back to the center of a hitbox")
 public class AimSnap extends Check implements PacketReceiveListener {
-    private static final Verbose V = Verbose.of("[snaps|bounces]={uint}/{uint}");
+    private static final Verbose V = Verbose.of("[snaps|bounces]={uint}/{uint}")
+            .or("turns to center={uint}/{uint} (still being tested)")
+            .or("height followed={uint}/{uint} (still being tested)");
+    private static final int KIND_SNAP = 0;
+    private static final int KIND_TOWARDS = 1;
+    private static final int KIND_FOLLOWED = 2;
 
     // How much a turn has to differ from the ones before and after it, in degrees and as a part of the turn
     private static final double MIN_JUMP = 2;
@@ -44,11 +55,22 @@ public class AimSnap extends Check implements PacketReceiveListener {
     private static final double MAX_PITCH_ERROR = 1.3;
     // How far ahead of the target it can aim
     private static final int MAX_TICKS_AHEAD = 3;
+    // How far the line of a turn can pass by the center, and how much of the way there it has to go at least and at most
+    private static final double MAX_MISS = 1;
+    private static final double MIN_WAY = 0.4;
+    private static final double MAX_WAY = 1.25;
+    // How far the pitch has to be off, and how much of that it has to make up for within the tick at least and at most
+    private static final double MIN_PITCH_OFF = 6;
+    private static final double MIN_FOLLOWED = 0.35;
+    private static final double MAX_FOLLOWED = 1.4;
 
     static final int WINDOW = 20;
     static final int SNAPS_TO_FLAG = 16;
+    static final int TOWARDS_TO_FLAG = 17;
     static final int BOUNCE_WINDOW = 40;
     static final int BOUNCES_TO_FLAG = 9;
+    static final int FOLLOW_WINDOW = 40;
+    static final int FOLLOWS_TO_FLAG = 30;
     private static final int TARGET_TICKS = 30;
 
     private int targetId;
@@ -57,8 +79,12 @@ public class AimSnap extends Check implements PacketReceiveListener {
     private @Nullable Tick last, older, oldest;
     // The last snaps, one bit each, set if it landed on the target
     private int snaps;
+    // The same, but set if it went straight towards the target
+    private int towards;
     // The last ticks, one bit each, set if the turn went against the ones before and after it
     private long bounces;
+    // The last ticks that started with the pitch too far off, one bit each, set if it went back to the center
+    private long follows;
 
     public AimSnap(GrimPlayer player) {
         super(player);
@@ -122,16 +148,30 @@ public class AimSnap extends Check implements PacketReceiveListener {
         boolean bounced = turned && turn.isAgainst(before) && turn.isAgainst(after);
         bounces = (bounces << 1 | (bounced ? 1 : 0)) & (1L << BOUNCE_WINDOW) - 1;
 
-        boolean snapped = false;
+        boolean snapped = false, wentTowards = false;
         if (turned && turn.isAlone(before, after)) {
             snapped = isOnTarget(last.eye, older.target, last.target, last.yaw, last.pitch);
             snaps = (snaps << 1 | (snapped ? 1 : 0)) & (1 << WINDOW) - 1;
+            wentTowards = isTowardsTarget(older, last);
+            towards = (towards << 1 | (wentTowards ? 1 : 0)) & (1 << WINDOW) - 1;
+        }
+
+        boolean followed = false;
+        double pitchOff = pitchTo(last.eye, last.target) - older.pitch;
+        if (Math.abs(pitchOff) >= MIN_PITCH_OFF && Math.abs(AimCenter.wrap(last.yaw - yawTo(last.eye, last.target))) <= MAX_OFF_TARGET) {
+            double part = turn.pitch / pitchOff;
+            followed = part >= MIN_FOLLOWED && part <= MAX_FOLLOWED;
+            follows = (follows << 1 | (followed ? 1 : 0)) & (1L << FOLLOW_WINDOW) - 1;
         }
 
         if (snapped && Integer.bitCount(snaps) >= SNAPS_TO_FLAG) {
-            onSnapped(V.write(verbose()).bool(true).uint(Integer.bitCount(snaps)).uint(WINDOW));
+            onSnapped(V.write(verbose(), KIND_SNAP).bool(true).uint(Integer.bitCount(snaps)).uint(WINDOW));
         } else if (bounced && Long.bitCount(bounces) >= BOUNCES_TO_FLAG) {
-            onSnapped(V.write(verbose()).bool(false).uint(Long.bitCount(bounces)).uint(BOUNCE_WINDOW));
+            onSnapped(V.write(verbose(), KIND_SNAP).bool(false).uint(Long.bitCount(bounces)).uint(BOUNCE_WINDOW));
+        } else if (wentTowards && Integer.bitCount(towards) >= TOWARDS_TO_FLAG) {
+            onSnapped(V.write(verbose(), KIND_TOWARDS).uint(Integer.bitCount(towards)).uint(WINDOW));
+        } else if (followed && Long.bitCount(follows) >= FOLLOWS_TO_FLAG) {
+            onSnapped(V.write(verbose(), KIND_FOLLOWED).uint(Long.bitCount(follows)).uint(FOLLOW_WINDOW));
         } else if (turned) {
             reward();
         }
@@ -162,12 +202,39 @@ public class AimSnap extends Check implements PacketReceiveListener {
         return length > 0.03 && AimCenter.pathError(target, pathX / length, pathZ / length, eye, (float) yaw, (float) pitch) <= MAX_PITCH_ERROR;
     }
 
+    /**
+     * @return whether the turn between two ticks goes straight to the center of the target, or to where it will be within
+     * the next ticks. It doesn't have to get all the way there
+     */
+    @Contract(pure = true)
+    static boolean isTowardsTarget(Tick from, Tick to) {
+        double centerYaw = yawTo(to.eye, to.target);
+        double targetTurn = AimCenter.wrap(centerYaw - yawTo(from.eye, from.target));
+        double yaw = AimCenter.wrap(to.yaw - from.yaw);
+        double pitch = to.pitch - from.pitch;
+        double size = Math.hypot(yaw, pitch);
+        double offPitch = pitchTo(to.eye, to.target) - from.pitch;
+
+        for (int ticks = 0; ticks <= MAX_TICKS_AHEAD; ticks++) {
+            double offYaw = AimCenter.wrap(centerYaw - from.yaw) + ticks * targetTurn;
+            double miss = Math.abs(yaw * offPitch - pitch * offYaw) / size;
+            double way = (yaw * offYaw + pitch * offPitch) / size;
+            if (miss <= MAX_MISS && size >= way * MIN_WAY && size <= way * MAX_WAY + 1) return true;
+        }
+        return false;
+    }
+
+    @Contract(pure = true)
+    private static double pitchTo(Vector3d eye, Vector3d target) {
+        return Math.toDegrees(Math.atan2(eye.getY() - target.getY(), Math.hypot(target.getX() - eye.getX(), target.getZ() - eye.getZ())));
+    }
+
     @Contract(pure = true)
     private static double yawTo(Vector3d eye, Vector3d target) {
         return Math.toDegrees(Math.atan2(eye.getX() - target.getX(), target.getZ() - eye.getZ()));
     }
 
-    private record Tick(Vector3d eye, Vector3d target, double yaw, double pitch) {
+    record Tick(Vector3d eye, Vector3d target, double yaw, double pitch) {
         private Turn turnFrom(Tick before) {
             return new Turn(AimCenter.wrap(yaw - before.yaw), pitch - before.pitch);
         }

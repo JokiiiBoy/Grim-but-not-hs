@@ -80,6 +80,20 @@ back and forth every tick if the noise is strong. It flags when 16 of the last 2
 of it, or at 9 bounces within 40 ticks. Out of 9000 simulated people, including ones with very good aim and ones with low
 FPS, the most were 14 jumps and 6 bounces.
 
+> [!WARNING]
+> The two `AimSnap` rules below are still being tested. Only one real player has been recorded so far, so they could flag
+> legit players. Their alerts say "still being tested". Don't ban or kick for `AimSnap` yet.
+
+Killauras that turn at the speed of recorded mouse movements only go a part of the way back to the target, so they don't
+land on it. Those turns still go straight to the exact center, so it also flags when 17 of the last 20 did. Out of about
+9900 simulated people the most was 15. This catches them while both players stand still, but not reliably when someone
+moves.
+
+They also follow the height of someone who jumps or gets knocked up. It flags when the aim was at least 6 degrees too high
+or too low in 40 ticks, and made up for 35% or more of that within the same tick in 30 of them. In a recorded fight the
+killaura got to 36, and the same player without it to 8. Out of 60000 simulated people with normal reactions the most was
+25. Fights where nobody leaves the ground can still get past this.
+
 Damage dealt in about 16 seconds with "Human Aiming", in single runs:
 
 | Target, noise | Without the check | This fork |
@@ -90,7 +104,7 @@ Damage dealt in about 16 seconds with "Human Aiming", in single runs:
 | Strafing, 4° | 131 | 56 |
 | Strafing, 6° | 70 | 42 |
 
-Real players weren't tested yet. It needs 1.21.2+ clients and servers.
+Only one real player was tested so far. It needs 1.21.2+ clients and servers.
 
 ### Hitting through walls
 
