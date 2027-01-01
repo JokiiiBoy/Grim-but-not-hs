@@ -13,7 +13,7 @@
 
 Found a bypass, got flagged while playing legit, or have a question? **[Join the GrimBNHS Discord](https://discord.gg/4MHBbZe5SE).**
 
-Want to try it out? Join the test server: **`citypvp.de`**
+**Official partner server:** `citypvp.de` runs this anticheat, join to see it in action.
 
 ## Who made this
 
