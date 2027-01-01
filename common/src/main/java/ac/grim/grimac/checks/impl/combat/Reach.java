@@ -25,6 +25,8 @@ import ac.grim.grimac.utils.collisions.HitboxData;
 import ac.grim.grimac.utils.collisions.datatypes.SimpleCollisionBox;
 import ac.grim.grimac.utils.data.HitData;
 import ac.grim.grimac.utils.data.packetentity.PacketEntity;
+import ac.grim.grimac.utils.data.packetentity.PacketEntityCamel;
+import ac.grim.grimac.utils.data.packetentity.PacketEntityHorse;
 import ac.grim.grimac.utils.data.packetentity.PacketEntitySizeable;
 import ac.grim.grimac.utils.data.packetentity.dragon.PacketEntityEnderDragonPart;
 import ac.grim.grimac.utils.math.GrimMath;
@@ -267,9 +269,10 @@ public class Reach extends Check implements PacketReceiveListener {
      */
     private SimpleCollisionBox getSeats(PacketEntity vehicle) {
         SimpleCollisionBox box = vehicle.getPossibleCollisionBoxes();
-        boolean isCentered = vehicle.passengers.size() <= 1 && (vehicle.isBoat && !EntityTypes.isTypeInstanceOf(vehicle.getType(), EntityTypes.CHEST_BOAT) || vehicle.isMinecart);
-        double width = BoundingBoxSize.getWidth(player, vehicle) * vehicle.getAttributeValue(Attributes.SCALE);
-        if (isCentered) box.expand(0.25 - width / 2, 0, 0.25 - width / 2);
+        double scale = vehicle.getAttributeValue(Attributes.SCALE);
+        double side = BoundingBoxSize.getWidth(player, vehicle) * scale / 2;
+        double offset = Math.min(getSeatOffset(vehicle) * scale, side);
+        box.expand(offset - side, 0, offset - side);
 
         // Passengers can have passengers too
         for (PacketEntity rider = vehicle; !rider.passengers.isEmpty(); ) {
@@ -277,6 +280,18 @@ public class Reach extends Check implements PacketReceiveListener {
             if (!rider.passengers.isEmpty()) box.expandMax(0, BoundingBoxSize.getHeight(player, rider), 0);
         }
         return box;
+    }
+
+    /**
+     * @return how far the seats can be from the middle of the vehicle
+     */
+    private static double getSeatOffset(PacketEntity vehicle) {
+        boolean isShared = vehicle.passengers.size() > 1;
+        if (vehicle.isMinecart) return 0;
+        if (vehicle.isBoat) return isShared ? 0.6 : EntityTypes.isTypeInstanceOf(vehicle.getType(), EntityTypes.CHEST_BOAT) ? 0.15 : 0;
+        if (vehicle instanceof PacketEntityCamel || vehicle instanceof PacketEntityHorse horse && horse.isRearing) return 0.7;
+        if (isShared || vehicle.getType() == EntityTypes.HAPPY_GHAST) return Double.MAX_VALUE; // Anywhere on top of it
+        return EntityTypes.isTypeInstanceOf(vehicle.getType(), EntityTypes.LLAMA) ? 0.3 : 0.15;
     }
 
     private static double getDistance(SimpleCollisionBox a, SimpleCollisionBox b) {

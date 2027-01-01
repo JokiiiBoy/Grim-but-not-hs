@@ -125,8 +125,8 @@ crystals, or mining through a wall. Only full blocks count as a wall.
 ### Vehicles
 
 Grim didn't check the distance of hits if the attacker or the target sat in a vehicle, so 5 to 6 blocks worked from a boat.
-Those hits are now checked by `Reach` and `WallHitboxes` too, and blocked. The exact seat isn't known, so this is a bit less
-strict than on foot.
+Those hits are now checked by `Reach` and `WallHitboxes` too, and blocked. From one boat to another, 2.95 blocks still hit
+and 3.2 didn't. On animals and in shared vehicles the exact seat isn't known, so those allow 0.15 to 0.7 blocks more.
 
 ### Attacking with a shield up
 
