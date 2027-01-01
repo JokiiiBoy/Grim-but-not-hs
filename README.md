@@ -216,7 +216,8 @@ A premium version is planned, which will offer additional subscription-based pai
 
 ## Downloads
 
-This fork has no prebuilt downloads yet, [compile it](#compiling-from-source) to get the changes above. The builds on
+Get the Bukkit jar from the [latest release](https://github.com/JokiiiBoy/Grim-but-not-hs/releases/latest). There is no
+prebuilt Fabric jar, [compile it](#compiling-from-source) if you need one. The builds on
 [Modrinth](https://modrinth.com/plugin/grimac) are the original Grim, without them.
 
 ## Requirements & Installation
