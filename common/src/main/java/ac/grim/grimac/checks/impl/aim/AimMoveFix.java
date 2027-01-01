@@ -10,6 +10,7 @@ import ac.grim.grimac.utils.anticheat.update.BlockPlace;
 import ac.grim.grimac.utils.data.KnownInput;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.GameMode;
 import org.jetbrains.annotations.Contract;
 
 import static com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying.isFlying;
@@ -28,12 +29,17 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
     static final double MIN_TURN = 30;
     // Someone who turns around at once can go straight to the opposite key too, so that says less
     static final double HALF_TURN = 120;
-    static final int SCORE_TO_FLAG = 8;
-    private static final int MAX_SCORE = 12;
+    // Mashing the keys while turning fast undoes a few ticks of a turn by chance
+    static final int SCORE_TO_FLAG = 12;
+    private static final int MAX_SCORE = 16;
+    // The keys are at most this far from where the player wants to go, with a bit of room for rounding
+    private static final double MAX_KEY_ERROR = 23;
     private static final int BLOCK_PLACE_TICKS = 100;
 
     private int score;
-    // Some cheats choose the keys before they turn in the same tick, so they undo the turn one tick late
+    // Some cheats choose the keys before they turn in the same tick, so they undo the turn one tick late. That doesn't
+    // change in the middle of a turn.
+    private final Timing sameTick = new Timing(), tickLate = new Timing();
     private double lastYaw = Double.NaN, lastTurn = Double.NaN, lastKeys = Double.NaN, lastKeyTurn = Double.NaN;
     private int blockPlaceTicks;
 
@@ -50,7 +56,7 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
     public void onPacketReceive(PacketReceiveEvent event) {
         if (event.getPacketType() == PacketType.Play.Client.CLIENT_TICK_END) {
             if (blockPlaceTicks > 0) blockPlaceTicks--;
-            onTick(player.yaw, player.inVehicle() ? Double.NaN : keyDirection(player.packetStateData.knownInput));
+            onTick(player.yaw, player.inVehicle() || player.gamemode == GameMode.SPECTATOR ? Double.NaN : keyDirection(player.packetStateData.knownInput));
         } else if (player.packetStateData.lastPacketWasTeleport && isFlying(event.getPacketType())) {
             lastYaw = Double.NaN; // The server turned the player
         }
@@ -61,14 +67,18 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
         double keyTurn = wrap(keys - lastKeys);
         boolean flagged = false;
 
+        // Checked one tick after the turn, when both timings are known
         if (Math.abs(lastTurn) >= MIN_TURN && !Double.isNaN(lastKeyTurn) && !Double.isNaN(keyTurn)) {
             boolean halfTurn = Math.abs(lastTurn) > HALF_TURN;
-            if (undoes(lastTurn, lastKeyTurn) || undoes(lastTurn, keyTurn)) {
+            if (sameTick.undoes(lastTurn, lastKeyTurn) | tickLate.undoes(lastTurn, keyTurn)) {
                 score = Math.min(score + (halfTurn ? 1 : 2), MAX_SCORE);
                 flagged = score >= SCORE_TO_FLAG;
             } else {
                 score = Math.max(score - (halfTurn ? 3 : 4), 0);
+                startTurn();
             }
+        } else {
+            startTurn();
         }
 
         if (flagged) {
@@ -83,6 +93,11 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
         lastKeyTurn = keyTurn;
     }
 
+    private void startTurn() {
+        sameTick.startTurn();
+        tickLate.startTurn();
+    }
+
     private void onCorrected() {
         if (!flag(V.write(verbose()).uint(score))) return;
         blockPlaceTicks = BLOCK_PLACE_TICKS;
@@ -92,14 +107,6 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
     @Override
     public void onBlockPlace(BlockPlace place) {
         if (blockPlaceTicks > 0 && shouldModifyPackets()) place.resync();
-    }
-
-    /**
-     * @return whether the keys changed by the opposite of the turn, as close as their 8 directions allow
-     */
-    @Contract(pure = true)
-    private static boolean undoes(double turn, double keyTurn) {
-        return Math.abs(keyTurn) > 1 && Math.abs(wrap(turn + keyTurn)) <= 45;
     }
 
     /**
@@ -115,5 +122,34 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
     @Contract(pure = true)
     private static double wrap(double degrees) {
         return Math.IEEEremainder(degrees, 360);
+    }
+
+    /**
+     * Cheats keep walking in the same direction for the whole turn, as close as the 8 directions of the keys allow.
+     */
+    private static final class Timing {
+        // Where the player can want to go if the keys undid every tick of this turn, relative to where the keys go now
+        private double min, max;
+
+        private Timing() {
+            startTurn();
+        }
+
+        /**
+         * @return whether the keys undid this tick of the turn, and every tick of it before
+         */
+        private boolean undoes(double turn, double keyTurn) {
+            double moved = wrap(turn + keyTurn);
+            min = Math.max(min - moved, -MAX_KEY_ERROR);
+            max = Math.min(max - moved, MAX_KEY_ERROR);
+            if (Math.abs(keyTurn) > 1 && min <= max) return true;
+            min = Double.POSITIVE_INFINITY; // Not for the rest of this turn
+            return false;
+        }
+
+        private void startTurn() {
+            min = -MAX_KEY_ERROR;
+            max = MAX_KEY_ERROR;
+        }
     }
 }

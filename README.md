@@ -148,6 +148,8 @@ Blocks bridged over a gap in 3.5 seconds:
 | Normal | 7 | 0 |
 
 Scripted players who turn around in the air while bridging, or turn fast with random keys, weren't flagged.
+Up to 2.3.84, mashing the movement keys while turning fast did flag, and so did spectators. Now the keys have to keep the
+same walking direction for the whole turn, and spectators are skipped.
 
 Scaffolds that turn around once and then only walk backwards got no flags either. Two new checks look for those, and stop
 them from placing blocks for 5 seconds:
@@ -199,6 +201,7 @@ Distance on an 80 block course with obstacles, and how many of the last 20 turns
 | Pathfinder with smooth turns | 12 to 17 | 80 blocks | 8 to 80 blocks, depending on the route |
 
 The smooth one also changes its keys in corners, so in this test `AimMoveFix` was the check that stopped it.
+`AimMoveFix` is less strict since then, so the smooth one gets to the end more often. It's still flagged.
 
 3000 simulated people, walking for a minute each, weren't flagged. Real players weren't tested yet. It needs 1.21.2+
 clients and servers.
