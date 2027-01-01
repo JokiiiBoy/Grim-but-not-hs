@@ -313,10 +313,6 @@ Get the Bukkit jar from the [latest release](https://github.com/JokiiiBoy/Grim-b
 prebuilt Fabric jar, [compile it](#compiling-from-source) if you need one. The builds on
 [Modrinth](https://modrinth.com/plugin/grimac) are the original Grim, without the changes above.
 
-Version 2.3.85 isn't released yet. Until then, `FastPlace`, `MultiActionsH`, `MultiActionsI`, `WallPlace`, `WallBreak`,
-`CrystalPlace`, `LagReach`, `KnockbackJump`, the vehicle reach check and the less strict `AimMoveFix` are only in the source
-code, so you have to [compile it](#compiling-from-source) to get them.
-
 ## Requirements & Installation
 
 - Java 17 or higher. *For more details, see [Updating-to-Java-17](https://github.com/GrimAnticheat/Grim/wiki/Updating-to-Java-17).*
