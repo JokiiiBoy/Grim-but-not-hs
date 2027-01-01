@@ -28,6 +28,9 @@ millionth of a block. You just forgot to check whether there was *a wall* betwee
 | | Grim | GrimBNHS |
 |---|---|---|
 | Hitting people through a solid wall | "looks fine to me" | blocked |
+| Opening a chest or blowing up crystals through a wall | "long arms" | blocked |
+| Hitting people from 6 blocks away, because you sit in a boat | "it's a nice boat" | blocked |
+| Attacking with your shield up | flags it, if you turn on experimental checks | blocked |
 | Killaura, standing still | "what a focused player" | flagged, then blocked |
 | Bridging 18 blocks with Scaffold | "nice bridge!" | 0 blocks |
 | Perfect horse jump, every time | "talented horse" | set back |
@@ -141,7 +144,8 @@ started and stopped within that one tick. Out of 20000 simulated crystal players
 at 10 to 20 FPS. Real players weren't tested yet.
 
 It needs 16 clicks first, so the first seconds of a fight still get through. Against a strafing player a crystal aura dealt
-18 to 33 damage in 12 seconds with it, and 17 to 63 without.
+18 to 33 damage in 12 seconds with it, and 17 to 63 without. Against a target that stands still it still dealt up to 162
+damage in 10 seconds.
 
 ### Lag reach
 
@@ -156,13 +160,13 @@ Jumping in the same tick as a hit makes the knockback smaller. People can't do t
 check flags 14 such jumps in the last 16 hits from the front. It only alerts, because nothing else about it is different
 from a normal jump.
 
-All of these need 1.21.2+ clients and servers.
+`CrystalPlace`, `LagReach` and `KnockbackJump` need 1.21.2+ clients and servers.
 
 ### Blocked attacks
 
 Flags alone don't save the person getting hit. After 4 flags in 10 seconds from `AimCenter`, `AimSnap`, `Reach`, `Hitboxes`,
-`WallHitboxes`, `CrystalPlace` or `LagReach`, all attacks are blocked for 5 seconds, and every new flag starts the 5 seconds again. Keep cheating and
-you never hit anyone. Players with `grim.nomodifypacket` are exempt.
+`WallHitboxes`, `CrystalPlace` or `LagReach`, all attacks are blocked for 5 seconds, and every new flag starts the 5 seconds
+again. Keep cheating and you never hit anyone. Players with `grim.nomodifypacket` are exempt.
 
 ### Perfect horse jump
 
@@ -308,6 +312,10 @@ A premium version is planned, which will offer additional subscription-based pai
 Get the Bukkit jar from the [latest release](https://github.com/JokiiiBoy/Grim-but-not-hs/releases/latest). There is no
 prebuilt Fabric jar, [compile it](#compiling-from-source) if you need one. The builds on
 [Modrinth](https://modrinth.com/plugin/grimac) are the original Grim, without the changes above.
+
+Version 2.3.85 isn't released yet. Until then, `FastPlace`, `MultiActionsH`, `MultiActionsI`, `WallPlace`, `WallBreak`,
+`CrystalPlace`, `LagReach`, `KnockbackJump`, the vehicle reach check and the less strict `AimMoveFix` are only in the source
+code, so you have to [compile it](#compiling-from-source) to get them.
 
 ## Requirements & Installation
 
