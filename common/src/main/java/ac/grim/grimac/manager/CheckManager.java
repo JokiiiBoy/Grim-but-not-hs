@@ -223,6 +223,8 @@ public class CheckManager implements BasicReloadable {
                 .put(MultiActionsE.class, new MultiActionsE(player))
                 .put(MultiActionsF.class, new MultiActionsF(player))
                 .put(MultiActionsG.class, new MultiActionsG(player))
+                .put(MultiActionsH.class, new MultiActionsH(player))
+                .put(MultiActionsI.class, new MultiActionsI(player))
 
                 // packetorder
                 .put(Post.class, new Post(player))
@@ -252,6 +254,7 @@ public class CheckManager implements BasicReloadable {
                 .put(DuplicateRotPlace.class, new DuplicateRotPlace(player))
                 .put(FabricatedPlace.class, new FabricatedPlace(player))
                 .put(FarPlace.class, new FarPlace(player))
+                .put(FastPlace.class, new FastPlace(player))
                 .put(InvalidPlaceCursor.class, new InvalidPlaceCursor(player))
                 .put(InvalidPlaceFace.class, new InvalidPlaceFace(player))
                 .put(MultiPlace.class, new MultiPlace(player))

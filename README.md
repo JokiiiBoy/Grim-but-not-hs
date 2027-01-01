@@ -184,6 +184,25 @@ would be without the cheat, and can't place blocks for 5 seconds.
 Scripted players who sneaked at the edge, tapped sneak or the movement keys there, or were stopped by a wall or a fence
 weren't flagged. Real players weren't tested yet. It needs 1.21.2+ clients and servers.
 
+### FastPlace
+
+Holding the use key uses an item every 4 ticks. Without that delay a cheat threw 47 experience bottles in 3.5 seconds, and
+got no flags. The new `FastPlace` check flags using an item exactly once in every tick for 3 seconds, and stops the player
+from placing blocks for 5 seconds. It can't be faster, because people who click about 20 times per second get close to that
+for a while. An auto clicker with exactly 20 clicks per second is flagged too.
+
+### Chest stealer and inventory manager
+
+Both got no flags while standing still. Two new checks look for them, and block inventory clicks for 5 seconds:
+
+- `MultiActionsI`: clicking slots that are too far apart for the time in between, 6 times within 16 clicks. It flagged
+  91% of 4000 simulated stolen chests with 20 items, and none of 4000 simulated people who are faster than real ones.
+- `MultiActionsH`: turning, attacking, mining or using items after clicking in an inventory that was never closed, 3 times
+  with less than 30 seconds in between. The mouse can't do that while an inventory is open.
+
+Mods that sort the inventory, or refill the hand without opening it, could be flagged by these. Real players weren't tested
+yet. All three checks need 1.21.2+ clients and servers.
+
 ### Auto walk and Baritone
 
 Baritone walked straight through Grim without a single flag. Bots like it follow a path of blocks: each tick they look at
@@ -209,6 +228,8 @@ clients and servers.
 ### Not covered
 
 - `BridgePlace` needs a few blocks before it flags, so short bridges still work.
+- `FastPlace` needs 3 seconds before it flags, so short bursts still work.
+- Chest stealers with a long delay between the items look like a person.
 - Cheats that really press sneak at the edge look the same as a person sneaking, so they aren't flagged.
 - Pathfinders with smooth turns are flagged, but often late. On some routes they still got to the end of the course.
 - Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
