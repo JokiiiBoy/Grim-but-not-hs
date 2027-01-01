@@ -11,7 +11,7 @@ import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientIn
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerDigging;
 import org.jetbrains.annotations.NotNull;
 
-@CheckData(name = "MultiActionsA", stableKey = "grim.multiactions.attack_while_using", description = "Attacked while using an item", experimental = true)
+@CheckData(name = "MultiActionsA", stableKey = "grim.multiactions.attack_while_using", description = "Attacked while using an item")
 public class MultiActionsA extends Check implements PreViaPacketReceiveListener {
     public MultiActionsA(GrimPlayer player) {
         super(player);

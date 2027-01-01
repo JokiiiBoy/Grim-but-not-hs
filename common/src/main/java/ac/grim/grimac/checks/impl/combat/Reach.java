@@ -30,7 +30,9 @@ import ac.grim.grimac.utils.data.packetentity.dragon.PacketEntityEnderDragonPart
 import ac.grim.grimac.utils.math.GrimMath;
 import ac.grim.grimac.utils.math.Vector3dm;
 import ac.grim.grimac.utils.math.VectorUtils;
+import ac.grim.grimac.utils.nmsutil.BoundingBoxSize;
 import ac.grim.grimac.utils.nmsutil.ReachUtils;
+import ac.grim.grimac.utils.nmsutil.WallSight;
 import ac.grim.grimac.utils.nmsutil.WorldRayTrace;
 import ac.grim.grimac.utils.viaversion.ViaVersionUtil;
 import com.github.retrooper.packetevents.PacketEvents;
@@ -75,6 +77,7 @@ public class Reach extends Check implements PacketReceiveListener {
     private final Int2ObjectMap<InteractionData> playerAttackQueue = new Int2ObjectOpenHashMap<>();
     private boolean cancelImpossibleHits;
     private double threshold;
+    private int vehicleAttacks; // Since the last tick
     private double cancelBuffer; // For the next 4 hits after using reach, we aggressively cancel reach
 
     public Reach(GrimPlayer player) {
@@ -96,6 +99,7 @@ public class Reach extends Check implements PacketReceiveListener {
         // If the player set their look, or we know they have a new tick
         if (isUpdate(event.getPacketType())) {
             tickBetterReachCheckWithAngle();
+            vehicleAttacks = 0;
         }
     }
 
@@ -131,9 +135,6 @@ public class Reach extends Check implements PacketReceiveListener {
             return;
         if (player.gamemode == GameMode.CREATIVE || player.gamemode == GameMode.SPECTATOR)
             return;
-        if (player.inVehicle()) return;
-        if (entity.riding != null) return;
-
         ItemStack currentStack = player.inventory.getItemInHand(hand);
         ItemStack startStack = player.inventory.getStartOfTickStack();
 
@@ -186,6 +187,15 @@ public class Reach extends Check implements PacketReceiveListener {
             }
         }
 
+        if (player.inVehicle() || entity.riding != null) {
+            double reach = hasRange ? maxReach : player.compensatedEntities.self.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+            if (!onVehicleAttack(entity, reach + hitboxMargin) && shouldModifyPackets() && cancelImpossibleHits) {
+                event.setCancelled(true);
+                player.onPacketCancel();
+            }
+            return;
+        }
+
         boolean tooManyAttacks = playerAttackQueue.size() > 10;
         if (!tooManyAttacks) {
             playerAttackQueue.put(entityId, new InteractionData(
@@ -203,6 +213,95 @@ public class Reach extends Check implements PacketReceiveListener {
         }
     }
 
+    /**
+     * The exact seat isn't known, so this compares everywhere the eyes and the target can be. That's still a lot less than
+     * the 6 blocks the server allows.
+     *
+     * @return whether the player can reach the entity while one of them rides something
+     */
+    private boolean onVehicleAttack(PacketEntity entity, double maxReach) {
+        if (blacklisted.contains(entity.getType()) || !entity.isLivingEntity) return true;
+        PacketEntity vehicle = player.getVehicle();
+        if (vehicle != null && vehicle.getRootVehicle() == entity.getRootVehicle()) return true;
+        if (++vehicleAttacks > 3) return false; // The checks below are slow
+
+        SimpleCollisionBox eyes;
+        if (vehicle == null) {
+            double[] eyeHeights = player.getPossibleEyeHeights();
+            eyes = new SimpleCollisionBox(
+                    player.x, player.y + Arrays.stream(eyeHeights).min().orElse(0), player.z,
+                    player.x, player.y + Arrays.stream(eyeHeights).max().orElse(0), player.z);
+        } else {
+            eyes = getSeats(vehicle.getRootVehicle()).expandMax(0, 1.62, 0);
+            // The client aims between its last two positions
+            double x = player.lastX - player.x, y = player.lastY - player.y, z = player.lastZ - player.z;
+            if (x * x + y * y + z * z < 100) eyes.expandToCoordinate(x, y, z);
+        }
+
+        SimpleCollisionBox target;
+        if (entity.riding == null) {
+            target = getTargetBox(entity);
+        } else {
+            float scale = (float) entity.getAttributeValue(Attributes.SCALE);
+            double side = BoundingBoxSize.getWidth(player, entity) * scale / 2;
+            target = getSeats(entity.getRootVehicle()).expand(side, 0, side).expandMax(0, BoundingBoxSize.getHeight(player, entity) * scale, 0);
+        }
+        target.expand(threshold + player.getMovementThreshold());
+
+        double distance = getDistance(eyes, target);
+        if (distance > maxReach) {
+            flag(V.write(verbose()).f64(distance).uint(Math.max(0, entity.getType().getId(PacketEvents.getAPI().getServerManager().getVersion().toClientVersion()))),
+                    () -> String.format("%.5f", distance) + " blocks, type=" + entity.getType().getName().getKey());
+            onCombatFlag();
+            return false;
+        }
+        if (isHiddenFrom(eyes, target)) {
+            if (player.checkManager.get(WallHitboxes.class).flag("type=" + entity.getType().getName().getKey())) onCombatFlag();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @return everywhere the feet of someone who rides this can be
+     */
+    private SimpleCollisionBox getSeats(PacketEntity vehicle) {
+        SimpleCollisionBox box = vehicle.getPossibleCollisionBoxes();
+        boolean isCentered = vehicle.passengers.size() <= 1 && (vehicle.isBoat && !EntityTypes.isTypeInstanceOf(vehicle.getType(), EntityTypes.CHEST_BOAT) || vehicle.isMinecart);
+        double width = BoundingBoxSize.getWidth(player, vehicle) * vehicle.getAttributeValue(Attributes.SCALE);
+        if (isCentered) box.expand(0.25 - width / 2, 0, 0.25 - width / 2);
+
+        // Passengers can have passengers too
+        for (PacketEntity rider = vehicle; !rider.passengers.isEmpty(); ) {
+            rider = rider.passengers.get(0);
+            if (!rider.passengers.isEmpty()) box.expandMax(0, BoundingBoxSize.getHeight(player, rider), 0);
+        }
+        return box;
+    }
+
+    private static double getDistance(SimpleCollisionBox a, SimpleCollisionBox b) {
+        double x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
+        double y = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
+        double z = Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
+        return Math.sqrt(x * x + y * y + z * z);
+    }
+
+    private boolean isHiddenFrom(SimpleCollisionBox eyes, SimpleCollisionBox target) {
+        for (int i = 0; i < 15; i++) {
+            boolean isCenter = i % 5 == 4;
+            Vector3d eye = new Vector3d(
+                    isCenter ? (eyes.minX + eyes.maxX) / 2 : i % 5 % 2 == 0 ? eyes.minX : eyes.maxX,
+                    GrimMath.lerp(i / 5 / 2.0, eyes.minY, eyes.maxY),
+                    isCenter ? (eyes.minZ + eyes.maxZ) / 2 : i % 5 / 2 == 0 ? eyes.minZ : eyes.maxZ);
+            if (WallSight.canSee(player, eye, target, null)) return false;
+        }
+        return true;
+    }
+
+    private static boolean isExempt(PacketEntity entity) {
+        return (blacklisted.contains(entity.getType()) || !entity.isLivingEntity) && entity.getType() != EntityTypes.END_CRYSTAL;
+    }
+
     // This method finds the most optimal point at which the user should be aiming at
     // and then measures the distance between the player's eyes and this target point
     //
@@ -213,7 +312,7 @@ public class Reach extends Check implements PacketReceiveListener {
     // Meaning that the other check should be the only one that flags.
     private boolean isKnownInvalid(PacketEntity reachEntity, boolean hasAttackRange, float itemMaxReach, float itemHitboxMargin) {
         // If the entity doesn't exist, or if it is exempt, or if it is dead
-        if ((blacklisted.contains(reachEntity.getType()) || !reachEntity.isLivingEntity) && reachEntity.getType() != EntityTypes.END_CRYSTAL)
+        if (isExempt(reachEntity))
             return false; // exempt
 
         if (player.gamemode == GameMode.CREATIVE || player.gamemode == GameMode.SPECTATOR)
@@ -307,7 +406,7 @@ public class Reach extends Check implements PacketReceiveListener {
         }
 
         // if the entity is not exempt and the entity is alive
-        if ((!blacklisted.contains(reachEntity.getType()) && reachEntity.isLivingEntity) || reachEntity.getType() == EntityTypes.END_CRYSTAL) {
+        if (!isExempt(reachEntity)) {
             if (minDistance == Double.MAX_VALUE) {
                 cancelBuffer = 1;
                 return new CheckResult(ResultType.HITBOX, 0, 0, false);
@@ -346,7 +445,7 @@ public class Reach extends Check implements PacketReceiveListener {
      * @return whether there is a block in front of the entity for every look that hits it
      */
     private boolean isBehindBlock(PacketEntity entity, double x, double y, double z, boolean hasAttackRange, float itemMaxReach, float itemHitboxMargin, Vector3dm attackRangeMovement) {
-        if (blacklisted.contains(entity.getType()) || !entity.isLivingEntity) return false;
+        if (isExempt(entity)) return false;
 
         SimpleCollisionBox targetBox = getTargetBox(entity);
         double maxReach = applyReachModifiers(targetBox, hasAttackRange, itemMaxReach, itemHitboxMargin, true);
@@ -372,7 +471,7 @@ public class Reach extends Check implements PacketReceiveListener {
      * @return whether no part of the entity can be seen, so that the next look doesn't matter either
      */
     private boolean isHidden(PacketEntity entity) {
-        if (blacklisted.contains(entity.getType()) || !entity.isLivingEntity) return false;
+        if (isExempt(entity)) return false;
 
         SimpleCollisionBox box = getTargetBox(entity).expand(0.1);
         for (double eyeHeight : player.getPossibleEyeHeights()) {

@@ -44,6 +44,7 @@ import ac.grim.grimac.checks.impl.timer.*;
 import ac.grim.grimac.checks.impl.vehicle.*;
 import ac.grim.grimac.checks.impl.velocity.ExplosionHandler;
 import ac.grim.grimac.checks.impl.velocity.KnockbackHandler;
+import ac.grim.grimac.checks.impl.velocity.KnockbackJump;
 import ac.grim.grimac.checks.type.*;
 import ac.grim.grimac.events.packets.PacketChangeGameState;
 import ac.grim.grimac.events.packets.PacketEntityReplication;
@@ -163,6 +164,7 @@ public class CheckManager implements BasicReloadable {
                 .put(PositionBreakA.class, new PositionBreakA(player))
                 .put(PositionBreakB.class, new PositionBreakB(player))
                 .put(RotationBreak.class, new RotationBreak(player))
+                .put(WallBreak.class, new WallBreak(player))
 
                 // chat
                 .put(ChatA.class, new ChatA(player))
@@ -180,6 +182,8 @@ public class CheckManager implements BasicReloadable {
                 .put(MultiInteractTarget.class, new MultiInteractTarget(player))
                 .put(SelfInteract.class, new SelfInteract(player))
                 .put(FastStab.class, new FastStab(player))
+                .put(LagReach.class, new LagReach(player))
+                .put(CrystalPlace.class, new CrystalPlace(player))
 
                 // crash
                 .put(CrashA.class, new CrashA(player))
@@ -209,6 +213,7 @@ public class CheckManager implements BasicReloadable {
                 // movement
                 .put(ExplosionHandler.class, new ExplosionHandler(player))
                 .put(KnockbackHandler.class, new KnockbackHandler(player))
+                .put(KnockbackJump.class, new KnockbackJump(player)) // Needs the transaction of the one above
                 .put(Phase.class, new Phase(player))
                 .put(GroundSpoof.class, new GroundSpoof(player))
                 .put(NoFall.class, new NoFall(player))
@@ -261,6 +266,7 @@ public class CheckManager implements BasicReloadable {
                 .put(PositionPlace.class, new PositionPlace(player))
                 .put(RotationPlace.class, new RotationPlace(player))
                 .put(SafeWalkPlace.class, new SafeWalkPlace(player))
+                .put(WallPlace.class, new WallPlace(player))
 
                 // sprint
                 .put(BlindSprint.class, new BlindSprint(player))

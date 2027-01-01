@@ -112,12 +112,56 @@ Only one real player was tested so far. It needs 1.21.2+ clients and servers.
 
 Grim checked the distance and the aim of a hit, but not whether a block was in the way. The new `WallHitboxes` check
 does. If no part of the target can be seen, the hit is cancelled as well. Hitting over, past and through a gap in a wall
-still works.
+still works. Since 2.3.85 it also covers end crystals.
+
+The same goes for blocks. The new `WallPlace` and `WallBreak` checks stop players from opening chests, placing blocks and
+crystals, or mining through a wall. Only full blocks count as a wall.
+
+| Through a wall | Without the checks | This fork |
+|---|---|---|
+| Crystal aura, 8 seconds | 271 damage, 64 crystals | 8 damage (same as without the cheat), 0 crystals |
+| Opening a chest, mining a bed | works | blocked |
+
+### Vehicles
+
+Grim didn't check the distance of hits if the attacker or the target sat in a vehicle, so 5 to 6 blocks worked from a boat.
+Those hits are now checked by `Reach` and `WallHitboxes` too, and blocked. The exact seat isn't known, so this is a bit less
+strict than on foot.
+
+### Attacking with a shield up
+
+`MultiActionsA`, which flags and blocks attacks while using an item, was experimental and off by default. It's on now. An
+attack cheat with its shield up dealt 47 damage in about 7 seconds without it, and nothing with it.
+
+### Crystal aura
+
+Crystal auras snap back and forth between a crystal and its block, and click in the same tick as they turn. The new
+`CrystalPlace` check flags when 15 of the last 16 crystal clicks were made during a turn of at least 8 degrees that
+started and stopped within that one tick. Out of 20000 simulated crystal players the most was 9 at 30 FPS or more, and 14
+at 10 to 20 FPS. Real players weren't tested yet.
+
+It needs 16 clicks first, so the first seconds of a fight still get through. Against a strafing player a crystal aura dealt
+18 to 33 damage in 12 seconds with it, and 17 to 63 without.
+
+### Lag reach
+
+Grim trusts the client about when packets arrived. A cheat can hold them back while its target walks away, and hit it
+where it was. The new `LagReach` check looks at when those delays start: the cheat has to start when the target
+leaves its reach, real lag starts at any time. It flags when 9 of the last 10 delays during a fight did. In the test all 18
+delays matched, and without the cheat there were none. Real players with a bad connection weren't tested yet.
+
+### Jumping against knockback
+
+Jumping in the same tick as a hit makes the knockback smaller. People can't do that every time. The new `KnockbackJump`
+check flags 14 such jumps in the last 16 hits from the front. It only alerts, because nothing else about it is different
+from a normal jump.
+
+All of these need 1.21.2+ clients and servers.
 
 ### Blocked attacks
 
-Flags alone don't save the person getting hit. After 4 flags in 10 seconds from `AimCenter`, `AimSnap`, `Reach`, `Hitboxes` or
-`WallHitboxes`, all attacks are blocked for 5 seconds, and every new flag starts the 5 seconds again. Keep cheating and
+Flags alone don't save the person getting hit. After 4 flags in 10 seconds from `AimCenter`, `AimSnap`, `Reach`, `Hitboxes`,
+`WallHitboxes`, `CrystalPlace` or `LagReach`, all attacks are blocked for 5 seconds, and every new flag starts the 5 seconds again. Keep cheating and
 you never hit anyone. Players with `grim.nomodifypacket` are exempt.
 
 ### Perfect horse jump
@@ -198,7 +242,8 @@ Both got no flags while standing still. Two new checks look for them, and block 
 - `MultiActionsI`: clicking slots that are too far apart for the time in between, 6 times within 16 clicks. It flagged
   91% of 4000 simulated stolen chests with 20 items, and none of 4000 simulated people who are faster than real ones.
 - `MultiActionsH`: turning, attacking, mining or using items after clicking in an inventory that was never closed, 3 times
-  with less than 30 seconds in between. The mouse can't do that while an inventory is open.
+  with less than 30 seconds in between. The mouse can't do that while an inventory is open. Since 2.3.85, pressing a
+  movement key counts too, so it also catches auto totem and auto armor while walking.
 
 Mods that sort the inventory, or refill the hand without opening it, could be flagged by these. Real players weren't tested
 yet. All three checks need 1.21.2+ clients and servers.
@@ -237,8 +282,11 @@ clients and servers.
 - Killaura with noise in its aim is flagged less against targets that move randomly, or when both players move. It still
   deals damage there.
 - An auto walk that only holds the forward key looks the same as a person holding it, so it isn't flagged.
-- Trigger bots and jump resets send the same inputs a good player would, so they aren't flagged.
-- Elytra, crystal aura, inventory move and vehicle cheats other than the horse jump weren't tested.
+- Trigger bots send the same inputs a good player would, so they aren't flagged.
+- Jump resets are only flagged if they work almost every time. With a lower chance they look like a good player.
+- Cheats that place obsidian around the player ("Surround") aren't flagged.
+- Crystal auras that turn slowly or click later than they turn aren't flagged, unless they go through walls.
+- Elytra cheats, and vehicle cheats other than reach and the horse jump, weren't tested.
 
 ## Upgrading
 

@@ -56,6 +56,9 @@ public class MultiActionsH extends Check implements PacketReceiveListener, Packe
                 || type == PacketType.Play.Client.PLAYER_DIGGING
                 && new WrapperPlayClientPlayerDigging(event).getAction() == DiggingAction.START_DIGGING) {
             onAction();
+        } else if (type == PacketType.Play.Client.PLAYER_INPUT) {
+            // All keys are let go when an inventory opens
+            if (player.packetStateData.knownInput.moving()) onAction();
         } else if (type == PacketType.Play.Client.CLIENT_TICK_END) {
             if (blockClickTicks > 0) blockClickTicks--;
             if ((player.yaw != lastYaw || player.pitch != lastPitch) && !player.inVehicle()) onAction();
