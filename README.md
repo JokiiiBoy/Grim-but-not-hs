@@ -168,6 +168,20 @@ at the same moment weren't flagged. Neither were 3000 simulated fast clickers. R
 place blocks for the player, like Litematica's easy place, could be flagged by `CursorPlace`. Both checks need 1.21.2+
 clients and servers.
 
+### SafeWalk
+
+SafeWalk stops the player at an edge without sneaking. Grim only flagged the last small step before the edge, and then
+nothing, because a player who stands still sends no position. The new `SafeWalkPlace` check looks for players who hold a
+movement key towards a drop, with nothing in the way, and still don't move there. They get moved over the edge like they
+would be without the cheat, and can't place blocks for 5 seconds.
+
+| Walking into an edge with SafeWalk | Without the check | This fork |
+|---|---|---|
+| Stayed on the block | 7 of 10 | 0 of 10 |
+
+Scripted players who sneaked at the edge, tapped sneak or the movement keys there, or were stopped by a wall or a fence
+weren't flagged. Real players weren't tested yet. It needs 1.21.2+ clients and servers.
+
 ### Auto walk and Baritone
 
 Baritone walked straight through Grim without a single flag. Bots like it follow a path of blocks: each tick they look at
@@ -192,6 +206,7 @@ clients and servers.
 ### Not covered
 
 - `BridgePlace` needs a few blocks before it flags, so short bridges still work.
+- Cheats that really press sneak at the edge look the same as a person sneaking, so they aren't flagged.
 - Pathfinders with smooth turns are flagged, but often late. On some routes they still got to the end of the course.
 - Killaura against targets that jump, or that move straight towards or away from the attacker, is only flagged if it
   hits the exact center on both axes.

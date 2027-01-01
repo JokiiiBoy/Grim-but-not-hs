@@ -106,7 +106,7 @@ public class AimMoveFix extends Check implements PacketReceiveListener, BlockPla
      * @return the direction the keys move the player in, relative to their look, or NaN if they don't
      */
     @Contract(pure = true)
-    static double keyDirection(KnownInput input) {
+    public static double keyDirection(KnownInput input) {
         int forward = (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0);
         int right = (input.right() ? 1 : 0) - (input.left() ? 1 : 0);
         return forward == 0 && right == 0 ? Double.NaN : Math.toDegrees(Math.atan2(right, forward));

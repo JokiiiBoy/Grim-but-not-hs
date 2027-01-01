@@ -137,6 +137,16 @@ public class SetbackTeleportUtil extends GrimProcessor implements PostPrediction
         return true;
     }
 
+    /**
+     * Sets the player back to the last known good position, and moves them on from there with this horizontal speed.
+     * For checks that know the player should have moved, but didn't.
+     */
+    public boolean executeMovingSetback(double x, double z) {
+        if (isExempt()) return false;
+        blockMovementsUntilResync(new SetbackPosWithVector(lastKnownGoodPosition.pos, new Vector3dm(x, lastKnownGoodPosition.vector.getY(), z)), true, false);
+        return true;
+    }
+
     private boolean isExempt() {
         // Not exempting spectators here because timer check for spectators is actually valid.
         // Player hasn't spawned yet

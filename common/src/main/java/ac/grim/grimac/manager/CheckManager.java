@@ -257,6 +257,7 @@ public class CheckManager implements BasicReloadable {
                 .put(MultiPlace.class, new MultiPlace(player))
                 .put(PositionPlace.class, new PositionPlace(player))
                 .put(RotationPlace.class, new RotationPlace(player))
+                .put(SafeWalkPlace.class, new SafeWalkPlace(player))
 
                 // sprint
                 .put(BlindSprint.class, new BlindSprint(player))
